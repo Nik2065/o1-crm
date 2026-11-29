@@ -37,38 +37,71 @@ export const organizations = [
   {
     id: 101,
     name: "ООО Ромашка",
+    shortName: "Ромашка",
+    fullName: "Общество с ограниченной ответственностью «Ромашка»",
     inn: "7701456789",
     phone: "+7 495 120-45-10",
     email: "office@romashka.ru",
     site: "romashka.ru",
     address: "Москва, ул. Лесная, 12",
+    legalAddress: "Москва, ул. Лесная, 12",
+    organizationType: "Генподрядчик",
+    customerPriority: "Высокий",
     status: "В работе",
     managerId: 2,
-    comment: "Интересуются внедрением CRM для отдела продаж."
+    comment: "Интересуются внедрением CRM для отдела продаж.",
+    previousContracts: [
+      { id: 501, number: "ДОГ-24/015", date: "15.03.2024" },
+      { id: 502, number: "ДОГ-25/008", date: "02.06.2025" }
+    ],
+    comments: [
+      { id: 601, date: "16.11.2026", text: "Интересуются внедрением CRM для отдела продаж.", authorId: 2 },
+      { id: 602, date: "12.11.2026", text: "Отправлено коммерческое предложение.", authorId: 2 }
+    ]
   },
   {
     id: 102,
     name: "АО Север Трейд",
+    shortName: "Север Трейд",
+    fullName: "Акционерное общество «Север Трейд»",
     inn: "7802567781",
     phone: "+7 812 210-30-22",
     email: "info@sever-trade.ru",
     site: "sever-trade.ru",
     address: "Санкт-Петербург, Невский пр., 80",
+    legalAddress: "Санкт-Петербург, Невский пр., 80",
+    organizationType: "Конечный заказчик",
+    customerPriority: "Средний",
     status: "Клиент",
     managerId: 1,
-    comment: "Договор на сопровождение до конца года."
+    comment: "Договор на сопровождение до конца года.",
+    previousContracts: [
+      { id: 503, number: "СТ-2025/10", date: "01.10.2025" }
+    ],
+    comments: [
+      { id: 603, date: "13.11.2026", text: "Договор на сопровождение до конца года.", authorId: 1 }
+    ]
   },
   {
     id: 103,
     name: "ИП Волкова Елена",
+    shortName: "ИП Волкова",
+    fullName: "Индивидуальный предприниматель Волкова Елена",
     inn: "503401234567",
     phone: "+7 916 333-18-44",
     email: "volkova@example.com",
     site: "-",
     address: "Мытищи, Олимпийский пр., 9",
+    legalAddress: "Мытищи, Олимпийский пр., 9",
+    organizationType: "Конечный заказчик",
+    customerPriority: "Низкий",
     status: "Новый",
     managerId: 3,
-    comment: "Запросили коммерческое предложение."
+    comment: "Запросили коммерческое предложение.",
+    previousContracts: [],
+    comments: [
+      { id: 604, date: "16.11.2026", text: "Запросили коммерческое предложение.", authorId: 3 }
+    ]
   }
 ];
 
@@ -78,36 +111,44 @@ export const contacts = [
     organizationId: 101,
     name: "Дмитрий Кравцов",
     position: "Коммерческий директор",
+    role: "ЛПР",
     phone: "+7 925 880-19-45",
     email: "d.kravtsov@romashka.ru",
-    messenger: "Telegram @d_kravtsov"
+    messenger: "Telegram @d_kravtsov",
+    createdAt: "15.10.2026"
   },
   {
     id: 202,
     organizationId: 101,
     name: "Ольга Рябова",
     position: "Финансовый менеджер",
+    role: "Организатор тендера",
     phone: "+7 925 200-33-55",
     email: "o.ryabova@romashka.ru",
-    messenger: "WhatsApp"
+    messenger: "WhatsApp",
+    createdAt: "12.11.2026"
   },
   {
     id: 203,
     organizationId: 102,
     name: "Сергей Лапин",
     position: "Руководитель продаж",
+    role: "ЛПР",
     phone: "+7 921 450-88-10",
     email: "s.lapin@sever-trade.ru",
-    messenger: "Telegram @lapin_sales"
+    messenger: "Telegram @lapin_sales",
+    createdAt: "03.11.2026"
   },
   {
     id: 204,
     organizationId: null,
     name: "Алина Морозова",
     position: "Предприниматель",
+    role: "ЛПР",
     phone: "+7 999 140-77-01",
     email: "alina.morozova@example.com",
-    messenger: "Telegram @amorozova"
+    messenger: "Telegram @amorozova",
+    createdAt: "16.11.2026"
   }
 ];
 

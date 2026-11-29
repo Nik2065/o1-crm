@@ -271,6 +271,122 @@ body {
   border-top: 1px solid #edf0f4;
 }
 
+.organization-name-link,
+.organization-breadcrumb-link {
+  padding: 0;
+  color: var(--crm-primary);
+  background: transparent;
+  border: 0;
+  font-weight: 700;
+  text-align: left;
+}
+
+.organization-name-link:hover,
+.organization-breadcrumb-link:hover {
+  text-decoration: underline;
+}
+
+.organization-name-link:focus-visible,
+.organization-breadcrumb-link:focus-visible {
+  outline: 2px solid var(--crm-primary);
+  outline-offset: 2px;
+}
+
+.organization-card-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.organization-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  color: var(--crm-muted);
+  border-bottom: 1px solid var(--crm-line);
+}
+
+.organization-breadcrumb-link {
+  font-weight: 600;
+}
+
+.organization-card-section .panel-title {
+  font-size: 18px;
+}
+
+.organization-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.organization-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--crm-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.organization-field .form-control,
+.organization-field .form-select {
+  color: var(--crm-text);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.organization-field textarea {
+  resize: vertical;
+}
+
+.organization-priority.priority-high {
+  color: #fff;
+  background-color: #228B22;
+  border-color: #228B22;
+}
+
+.organization-priority.priority-medium {
+  color: #1f2937;
+  background-color: #90EE90;
+  border-color: #90EE90;
+}
+
+.organization-priority.priority-low {
+  color: #fff;
+  background-color: #808080;
+  border-color: #808080;
+}
+
+.organization-priority option.priority-option-high {
+  color: #fff;
+  background-color: #228B22;
+}
+
+.organization-priority option.priority-option-medium {
+  color: #1f2937;
+  background-color: #90EE90;
+}
+
+.organization-priority option.priority-option-low {
+  color: #fff;
+  background-color: #808080;
+}
+
+.organization-contracts-table {
+  max-width: 560px;
+}
+
+.organization-comments-table {
+  min-width: 640px;
+}
+
+.organization-contacts-table {
+  min-width: 850px;
+}
+
 .panel,
 .auth-panel,
 .task-card {
@@ -397,6 +513,10 @@ body {
 
   .app-footer {
     padding: 0 16px;
+  }
+
+  .organization-fields-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .crm-search-form {

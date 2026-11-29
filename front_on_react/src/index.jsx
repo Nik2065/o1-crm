@@ -116,10 +116,12 @@ function AppFooter() {
 
 function ClientsPage() {
   const [activeTab, setActiveTab] = useState("organizations");
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState(null);
   const [organizationQuery, setOrganizationQuery] = useState({ name: "", channels: "" });
   const [appliedOrganizationQuery, setAppliedOrganizationQuery] = useState({ name: "", channels: "" });
   const [contactQuery, setContactQuery] = useState({ name: "", phone: "" });
   const [appliedContactQuery, setAppliedContactQuery] = useState({ name: "", phone: "" });
+  const selectedOrganization = organizations.find((org) => org.id === selectedOrganizationId);
 
   const filteredOrganizations = useMemo(() => organizations.filter((org) => {
     const linkedContacts = contacts.filter((contact) => contact.organizationId === org.id);
@@ -182,6 +184,14 @@ function ClientsPage() {
         aria-labelledby="organizations-tab"
         hidden={activeTab !== "organizations"}
       >
+        {selectedOrganization ? (
+          <OrganizationCard
+            key={selectedOrganization.id}
+            organization={selectedOrganization}
+            onBack={() => setSelectedOrganizationId(null)}
+          />
+        ) : (
+          <>
           <form
             className="toolbar crm-search-form"
             onSubmit={(event) => {
@@ -228,7 +238,13 @@ function ClientsPage() {
                       <tr key={org.id}>
                         <td>{org.id}</td>
                         <td>
-                          <div className="fw-semibold">{org.name}</div>
+                          <button
+                            className="organization-name-link"
+                            type="button"
+                            onClick={() => setSelectedOrganizationId(org.id)}
+                          >
+                            {org.name}
+                          </button>
                           <div className="small text-secondary">ИНН: {org.inn}</div>
                         </td>
                         <td>
@@ -256,6 +272,8 @@ function ClientsPage() {
               </table>
             </div>
           </div>
+          </>
+        )}
       </div>
       <div
         id="contacts-panel"
@@ -329,6 +347,160 @@ function ClientsPage() {
           </div>
       </div>
     </section>
+  );
+}
+
+function OrganizationCard({ organization, onBack }) {
+  const [organizationType, setOrganizationType] = useState(organization.organizationType || "");
+  const [customerPriority, setCustomerPriority] = useState(organization.customerPriority || "Низкий");
+  const organizationContacts = contacts.filter((contact) => contact.organizationId === organization.id);
+  const priorityClass = {
+    Высокий: "priority-high",
+    Средний: "priority-medium",
+    Низкий: "priority-low"
+  }[customerPriority] || "priority-low";
+
+  return (
+    <div className="organization-card-page">
+      <nav className="organization-breadcrumbs" aria-label="Хлебные крошки">
+        <button className="organization-breadcrumb-link" type="button" onClick={onBack}>
+          Организации
+        </button>
+        <span aria-hidden="true">→</span>
+        <span aria-current="page">{organization.name}</span>
+      </nav>
+
+      <section className="panel organization-card-section" aria-labelledby="organization-details-heading">
+        <h3 className="panel-title" id="organization-details-heading">Данные организации</h3>
+        <div className="organization-fields-grid">
+          <label className="organization-field">
+            <span>Краткое наименование</span>
+            <input className="form-control" value={organization.shortName || organization.name} readOnly />
+          </label>
+          <label className="organization-field">
+            <span>Полное наименование</span>
+            <input className="form-control" value={organization.fullName || organization.name} readOnly />
+          </label>
+          <label className="organization-field">
+            <span>ИНН</span>
+            <input className="form-control" value={organization.inn || ""} readOnly />
+          </label>
+          <label className="organization-field">
+            <span>Юр. адрес</span>
+            <textarea className="form-control" rows="2" value={organization.legalAddress || organization.address || ""} readOnly />
+          </label>
+          <label className="organization-field">
+            <span>Тип организации</span>
+            <select
+              className="form-select"
+              value={organizationType}
+              onChange={(event) => setOrganizationType(event.target.value)}
+            >
+              <option value="">Выберите тип</option>
+              <option>Застройщик</option>
+              <option>Генпроектировщик</option>
+              <option>Генподрядчик</option>
+              <option>Конечный заказчик</option>
+            </select>
+          </label>
+          <label className="organization-field">
+            <span>Приоритет заказчика</span>
+            <select
+              className={`form-select organization-priority ${priorityClass}`}
+              value={customerPriority}
+              onChange={(event) => setCustomerPriority(event.target.value)}
+            >
+              <option className="priority-option priority-option-high">Высокий</option>
+              <option className="priority-option priority-option-medium">Средний</option>
+              <option className="priority-option priority-option-low">Низкий</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="panel organization-card-section" aria-labelledby="organization-contracts-heading">
+        <h3 className="panel-title" id="organization-contracts-heading">Предыдущие договора</h3>
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 organization-contracts-table">
+            <thead>
+              <tr>
+                <th scope="col">Номер договора</th>
+                <th scope="col">Дата договора</th>
+              </tr>
+            </thead>
+            <tbody>
+              {organization.previousContracts?.length ? organization.previousContracts.map((contract) => (
+                <tr key={contract.id}>
+                  <td>{contract.number}</td>
+                  <td>{contract.date}</td>
+                </tr>
+              )) : (
+                <tr><td className="text-secondary" colSpan="2">Предыдущих договоров нет</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel organization-card-section" aria-labelledby="organization-comments-heading">
+        <h3 className="panel-title" id="organization-comments-heading">Комментарии</h3>
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 organization-comments-table">
+            <thead>
+              <tr>
+                <th scope="col">Дата</th>
+                <th scope="col">Комментарий</th>
+                <th scope="col">Автор</th>
+              </tr>
+            </thead>
+            <tbody>
+              {organization.comments?.length ? organization.comments.map((comment) => (
+                <tr key={comment.id}>
+                  <td>{comment.date}</td>
+                  <td>{comment.text}</td>
+                  <td>{userName(comment.authorId)}</td>
+                </tr>
+              )) : (
+                <tr><td className="text-secondary" colSpan="3">Комментариев пока нет</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel organization-card-section" aria-labelledby="organization-contacts-heading">
+        <h3 className="panel-title" id="organization-contacts-heading">Контактные лица</h3>
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 organization-contacts-table">
+            <thead>
+              <tr>
+                <th scope="col">ФИО</th>
+                <th scope="col">Телефон / email</th>
+                <th scope="col">Должность</th>
+                <th scope="col">Роль</th>
+                <th scope="col">Дата создания</th>
+              </tr>
+            </thead>
+            <tbody>
+              {organizationContacts.length ? organizationContacts.map((contact) => (
+                <tr key={contact.id}>
+                  <td>{contact.name}</td>
+                  <td>
+                    <div>{contact.phone}</div>
+                    <div className="small text-secondary">{contact.email}</div>
+                  </td>
+                  <td>{contact.position}</td>
+                  <td>{contact.role || "—"}</td>
+                  <td>{contact.createdAt || "—"}</td>
+                </tr>
+              )) : (
+                <tr><td className="text-secondary" colSpan="5">Контактных лиц пока нет</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   );
 }
 
