@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./styles.css";
@@ -22,6 +22,14 @@ function orgName(id) {
 
 function contactName(id) {
   return contacts.find((contact) => contact.id === id)?.name || "-";
+}
+
+function getOrganizationIdFromUrl() {
+  const value = new URLSearchParams(window.location.search).get("organizationId");
+  if (!value) return null;
+
+  const id = Number(value);
+  return organizations.some((organization) => organization.id === id) ? id : null;
 }
 
 function statusClass(status) {
@@ -116,12 +124,38 @@ function AppFooter() {
 
 function ClientsPage() {
   const [activeTab, setActiveTab] = useState("organizations");
-  const [selectedOrganizationId, setSelectedOrganizationId] = useState(null);
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState(getOrganizationIdFromUrl);
   const [organizationQuery, setOrganizationQuery] = useState({ name: "", channels: "" });
   const [appliedOrganizationQuery, setAppliedOrganizationQuery] = useState({ name: "", channels: "" });
   const [contactQuery, setContactQuery] = useState({ name: "", phone: "" });
   const [appliedContactQuery, setAppliedContactQuery] = useState({ name: "", phone: "" });
   const selectedOrganization = organizations.find((org) => org.id === selectedOrganizationId);
+
+  useEffect(() => {
+    const syncOrganizationFromUrl = () => setSelectedOrganizationId(getOrganizationIdFromUrl());
+    window.addEventListener("popstate", syncOrganizationFromUrl);
+    return () => window.removeEventListener("popstate", syncOrganizationFromUrl);
+  }, []);
+
+  const navigateToOrganization = (organizationId) => {
+    const params = new URLSearchParams(window.location.search);
+    const currentId = params.get("organizationId");
+
+    if (organizationId === null) {
+      params.delete("organizationId");
+    } else {
+      params.set("organizationId", String(organizationId));
+    }
+
+    const nextId = organizationId === null ? null : String(organizationId);
+    if (currentId !== nextId) {
+      const query = params.toString();
+      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+      window.history.pushState({ organizationId }, "", nextUrl);
+    }
+
+    setSelectedOrganizationId(organizationId);
+  };
 
   const filteredOrganizations = useMemo(() => organizations.filter((org) => {
     const linkedContacts = contacts.filter((contact) => contact.organizationId === org.id);
@@ -188,7 +222,7 @@ function ClientsPage() {
           <OrganizationCard
             key={selectedOrganization.id}
             organization={selectedOrganization}
-            onBack={() => setSelectedOrganizationId(null)}
+            onBack={() => navigateToOrganization(null)}
           />
         ) : (
           <>
@@ -241,7 +275,7 @@ function ClientsPage() {
                           <button
                             className="organization-name-link"
                             type="button"
-                            onClick={() => setSelectedOrganizationId(org.id)}
+                            onClick={() => navigateToOrganization(org.id)}
                           >
                             {org.name}
                           </button>
