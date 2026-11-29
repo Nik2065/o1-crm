@@ -112,10 +112,14 @@ export const contacts = [
     name: "Дмитрий Кравцов",
     position: "Коммерческий директор",
     role: "ЛПР",
+    employeeStatus: "Действующий",
     phone: "+7 925 880-19-45",
     email: "d.kravtsov@romashka.ru",
     messenger: "Telegram @d_kravtsov",
-    createdAt: "15.10.2026"
+    createdAt: "15.10.2026",
+    comments: [
+      { id: 701, date: "14.11.2026", text: "Согласовать дату отправки обновленного предложения.", authorId: 2 }
+    ]
   },
   {
     id: 202,
@@ -123,10 +127,14 @@ export const contacts = [
     name: "Ольга Рябова",
     position: "Финансовый менеджер",
     role: "Организатор тендера",
+    employeeStatus: "Действующий",
     phone: "+7 925 200-33-55",
     email: "o.ryabova@romashka.ru",
     messenger: "WhatsApp",
-    createdAt: "12.11.2026"
+    createdAt: "12.11.2026",
+    comments: [
+      { id: 702, date: "13.11.2026", text: "Направить договор на проверку финансовому отделу.", authorId: 1 }
+    ]
   },
   {
     id: 203,
@@ -134,10 +142,12 @@ export const contacts = [
     name: "Сергей Лапин",
     position: "Руководитель продаж",
     role: "ЛПР",
+    employeeStatus: "Действующий",
     phone: "+7 921 450-88-10",
     email: "s.lapin@sever-trade.ru",
     messenger: "Telegram @lapin_sales",
-    createdAt: "03.11.2026"
+    createdAt: "03.11.2026",
+    comments: []
   },
   {
     id: 204,
@@ -145,10 +155,12 @@ export const contacts = [
     name: "Алина Морозова",
     position: "Предприниматель",
     role: "ЛПР",
+    employeeStatus: "Действующий",
     phone: "+7 999 140-77-01",
     email: "alina.morozova@example.com",
     messenger: "Telegram @amorozova",
-    createdAt: "16.11.2026"
+    createdAt: "16.11.2026",
+    comments: []
   }
 ];
 
@@ -161,6 +173,7 @@ export const tasks = [
     relationId: 201,
     assigneeId: 2,
     authorId: 1,
+    createdAt: "10.11.2026",
     dueDate: "2026-11-17",
     priority: "Высокий",
     status: "В работе"
@@ -173,6 +186,7 @@ export const tasks = [
     relationId: 102,
     assigneeId: 1,
     authorId: 1,
+    createdAt: "14.11.2026",
     dueDate: "2026-11-20",
     priority: "Обычный",
     status: "Новая"
@@ -185,6 +199,7 @@ export const tasks = [
     relationId: 103,
     assigneeId: 3,
     authorId: 1,
+    createdAt: "14.11.2026",
     dueDate: "2026-11-15",
     priority: "Высокий",
     status: "Просрочена"
@@ -197,6 +212,7 @@ export const tasks = [
     relationId: null,
     assigneeId: 2,
     authorId: 2,
+    createdAt: "15.11.2026",
     dueDate: "2026-11-22",
     priority: "Низкий",
     status: "Новая"

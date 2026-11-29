@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./styles.css";
@@ -45,6 +45,24 @@ function statusClass(status) {
     Заблокирован: "text-bg-dark"
   };
   return map[status] || "text-bg-light";
+}
+
+function employeeStatusClass(status) {
+  return status === "Бывший" ? "employee-status-former" : "employee-status-active";
+}
+
+function formatPhoneNumber(value) {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  if (!digits) return "";
+
+  let formatted = `+${digits[0]}`;
+  if (digits.length > 1) formatted += ` (${digits.slice(1, 4)}`;
+  if (digits.length >= 4) formatted += ")";
+  if (digits.length > 4) formatted += ` ${digits.slice(4, 7)}`;
+  if (digits.length > 7) formatted += `-${digits.slice(7, 9)}`;
+  if (digits.length > 9) formatted += `-${digits.slice(9, 11)}`;
+
+  return formatted;
 }
 
 function priorityClass(priority) {
@@ -125,11 +143,44 @@ function AppFooter() {
 function ClientsPage() {
   const [activeTab, setActiveTab] = useState("organizations");
   const [selectedOrganizationId, setSelectedOrganizationId] = useState(getOrganizationIdFromUrl);
+  const [contactRecords, setContactRecords] = useState(contacts);
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const [contactInModal, setContactInModal] = useState(null);
   const [organizationQuery, setOrganizationQuery] = useState({ name: "", channels: "" });
   const [appliedOrganizationQuery, setAppliedOrganizationQuery] = useState({ name: "", channels: "" });
   const [contactQuery, setContactQuery] = useState({ name: "", phone: "" });
   const [appliedContactQuery, setAppliedContactQuery] = useState({ name: "", phone: "" });
   const selectedOrganization = organizations.find((org) => org.id === selectedOrganizationId);
+
+  const addOrganizationContact = (contactData) => {
+    if (!selectedOrganization) return;
+
+    setContactRecords((currentContacts) => [
+      {
+        id: currentContacts.reduce((maxId, contact) => Math.max(maxId, contact.id), 0) + 1,
+        organizationId: selectedOrganization.id,
+        createdAt: new Date().toLocaleDateString("ru-RU"),
+        ...contactData
+      },
+      ...currentContacts
+    ]);
+  };
+
+  const openContactModal = (contact = null) => {
+    setContactInModal(contact);
+    setIsContactModalOpen(true);
+  };
+
+  const saveContact = (contactData) => {
+    if (contactInModal) {
+      setContactRecords((currentContacts) => currentContacts.map((contact) => (
+        contact.id === contactInModal.id ? { ...contact, ...contactData } : contact
+      )));
+    } else {
+      addOrganizationContact(contactData);
+    }
+    setIsContactModalOpen(false);
+  };
 
   useEffect(() => {
     const syncOrganizationFromUrl = () => setSelectedOrganizationId(getOrganizationIdFromUrl());
@@ -158,7 +209,7 @@ function ClientsPage() {
   };
 
   const filteredOrganizations = useMemo(() => organizations.filter((org) => {
-    const linkedContacts = contacts.filter((contact) => contact.organizationId === org.id);
+    const linkedContacts = contactRecords.filter((contact) => contact.organizationId === org.id);
     const nameMatches = !appliedOrganizationQuery.name.trim()
       || org.name.toLowerCase().includes(appliedOrganizationQuery.name.trim().toLowerCase());
     const channels = [org.phone, org.email, ...linkedContacts.flatMap((contact) => [contact.phone, contact.email])];
@@ -166,16 +217,16 @@ function ClientsPage() {
       || channels.some((value) => value?.toLowerCase().includes(appliedOrganizationQuery.channels.trim().toLowerCase()));
 
     return nameMatches && channelsMatches;
-  }), [appliedOrganizationQuery]);
+  }), [appliedOrganizationQuery, contactRecords]);
 
-  const filteredContacts = useMemo(() => contacts.filter((contact) => {
+  const filteredContacts = useMemo(() => contactRecords.filter((contact) => {
     const nameMatches = !appliedContactQuery.name.trim()
       || contact.name.toLowerCase().includes(appliedContactQuery.name.trim().toLowerCase());
     const phoneMatches = !appliedContactQuery.phone.trim()
-      || contact.phone.toLowerCase().includes(appliedContactQuery.phone.trim().toLowerCase());
+      || [contact.phone, contact.secondPhone].some((phone) => phone?.toLowerCase().includes(appliedContactQuery.phone.trim().toLowerCase()));
 
     return nameMatches && phoneMatches;
-  }), [appliedContactQuery]);
+  }), [appliedContactQuery, contactRecords]);
 
   return (
     <section className="page-section">
@@ -222,6 +273,9 @@ function ClientsPage() {
           <OrganizationCard
             key={selectedOrganization.id}
             organization={selectedOrganization}
+            contacts={contactRecords}
+            onAddContact={() => openContactModal()}
+            onOpenContact={openContactModal}
             onBack={() => navigateToOrganization(null)}
           />
         ) : (
@@ -267,7 +321,7 @@ function ClientsPage() {
                 </thead>
                 <tbody>
                   {filteredOrganizations.length ? filteredOrganizations.map((org) => {
-                    const linkedContacts = contacts.filter((contact) => contact.organizationId === org.id);
+                    const linkedContacts = contactRecords.filter((contact) => contact.organizationId === org.id);
                     return (
                       <tr key={org.id}>
                         <td>{org.id}</td>
@@ -289,6 +343,7 @@ function ClientsPage() {
                               <div className="crm-contact-detail" key={contact.id}>
                                 <span className="fw-semibold">{contact.name}</span>
                                 <span>{contact.phone}</span>
+                                {contact.secondPhone && <span>{contact.secondPhone}</span>}
                                 <span>{contact.email}</span>
                                 {contact.messenger && <span>{contact.messenger}</span>}
                               </div>
@@ -359,12 +414,20 @@ function ClientsPage() {
                     <tr key={contact.id}>
                       <td>{contact.id}</td>
                       <td>
-                        <div className="fw-semibold">{contact.name}</div>
+                        <div className="contact-name-cell">
+                          <button className="contact-name-link" type="button" onClick={() => openContactModal(contact)}>
+                            {contact.name}
+                          </button>
+                          <span className={`employee-status-badge ${employeeStatusClass(contact.employeeStatus)}`}>
+                            {contact.employeeStatus || "Действующий"}
+                          </span>
+                        </div>
                         <div className="small text-secondary">{contact.position}</div>
                       </td>
                       <td>
                         <div className="crm-contact-details">
                           <div>{contact.phone}</div>
+                          {contact.secondPhone && <div>{contact.secondPhone}</div>}
                           <div>{contact.email}</div>
                           <div>{contact.messenger || "—"}</div>
                         </div>
@@ -380,14 +443,26 @@ function ClientsPage() {
             </div>
           </div>
       </div>
+      {isContactModalOpen && (
+        <ContactCardModal
+          key={contactInModal?.id || "new-contact"}
+          contact={contactInModal}
+          relatedTasks={contactInModal
+            ? tasks.filter((task) => task.relationType === "Контакт" && task.relationId === contactInModal.id)
+            : []}
+          comments={contactInModal?.comments || []}
+          onClose={() => setIsContactModalOpen(false)}
+          onSave={saveContact}
+        />
+      )}
     </section>
   );
 }
 
-function OrganizationCard({ organization, onBack }) {
+function OrganizationCard({ organization, contacts: allContacts, onAddContact, onOpenContact, onBack }) {
   const [organizationType, setOrganizationType] = useState(organization.organizationType || "");
   const [customerPriority, setCustomerPriority] = useState(organization.customerPriority || "Низкий");
-  const organizationContacts = contacts.filter((contact) => contact.organizationId === organization.id);
+  const organizationContacts = allContacts.filter((contact) => contact.organizationId === organization.id);
   const priorityClass = {
     Высокий: "priority-high",
     Средний: "priority-medium",
@@ -503,7 +578,12 @@ function OrganizationCard({ organization, onBack }) {
       </section>
 
       <section className="panel organization-card-section" aria-labelledby="organization-contacts-heading">
-        <h3 className="panel-title" id="organization-contacts-heading">Контактные лица</h3>
+        <div className="organization-contacts-heading">
+          <h3 className="panel-title" id="organization-contacts-heading">Контактные лица</h3>
+          <button className="btn btn-primary btn-sm" type="button" onClick={onAddContact}>
+            Добавить контактное лицо
+          </button>
+        </div>
         <div className="table-responsive">
           <table className="table align-middle mb-0 organization-contacts-table">
             <thead>
@@ -518,9 +598,19 @@ function OrganizationCard({ organization, onBack }) {
             <tbody>
               {organizationContacts.length ? organizationContacts.map((contact) => (
                 <tr key={contact.id}>
-                  <td>{contact.name}</td>
+                  <td>
+                    <div className="contact-name-cell">
+                      <button className="contact-name-link" type="button" onClick={() => onOpenContact(contact)}>
+                        {contact.name}
+                      </button>
+                      <span className={`employee-status-badge ${employeeStatusClass(contact.employeeStatus)}`}>
+                        {contact.employeeStatus || "Действующий"}
+                      </span>
+                    </div>
+                  </td>
                   <td>
                     <div>{contact.phone}</div>
+                    {contact.secondPhone && <div>{contact.secondPhone}</div>}
                     <div className="small text-secondary">{contact.email}</div>
                   </td>
                   <td>{contact.position}</td>
@@ -533,6 +623,241 @@ function OrganizationCard({ organization, onBack }) {
             </tbody>
           </table>
         </div>
+      </section>
+
+    </div>
+  );
+}
+
+function ContactCardModal({ contact, relatedTasks, comments, onClose, onSave }) {
+  const [formData, setFormData] = useState(() => ({
+    name: contact?.name || "",
+    phone: contact?.phone ? formatPhoneNumber(contact.phone) : "",
+    secondPhone: contact?.secondPhone || "",
+    email: contact?.email || "",
+    employeeStatus: contact?.employeeStatus || "Действующий",
+    position: contact?.position || "",
+    role: contact?.role || "ЛПР"
+  }));
+  const nameInputRef = useRef(null);
+  const modalRef = useRef(null);
+  const employeeStatusClassName = employeeStatusClass(formData.employeeStatus);
+
+  useEffect(() => {
+    nameInputRef.current?.focus();
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const focusableElements = modalRef.current?.querySelectorAll(
+          "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])"
+        );
+        if (!focusableElements?.length) return;
+
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+        if (event.shiftKey && document.activeElement === firstElement) {
+          event.preventDefault();
+          lastElement.focus();
+        } else if (!event.shiftKey && document.activeElement === lastElement) {
+          event.preventDefault();
+          firstElement.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, [onClose]);
+
+  const updateField = (field, value) => {
+    setFormData((current) => ({ ...current, [field]: value }));
+  };
+
+  return (
+    <div
+      className="contact-modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        ref={modalRef}
+        className="contact-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="contact-card-heading"
+      >
+        <header className="contact-modal-header">
+          <h2 id="contact-card-heading">{contact ? "Карточка контактного лица" : "Новое контактное лицо"}</h2>
+          <button className="contact-modal-close" type="button" aria-label="Закрыть" onClick={onClose}>
+            ×
+          </button>
+        </header>
+
+        <form
+          className="contact-modal-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSave(formData);
+          }}
+        >
+          <div className="contact-modal-columns">
+            <section className="contact-modal-left" aria-labelledby="contact-fields-heading">
+              <h3 className="contact-modal-section-title" id="contact-fields-heading">Данные контактного лица</h3>
+              <div className="contact-modal-fields">
+                <label className="organization-field">
+                  <span>ФИО</span>
+                  <input
+                    ref={nameInputRef}
+                    className="form-control"
+                    autoComplete="name"
+                    required
+                    value={formData.name}
+                    onChange={(event) => updateField("name", event.target.value)}
+                  />
+                </label>
+                <label className="organization-field">
+                  <span>Телефон</span>
+                  <input
+                    className="form-control"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    maxLength={18}
+                    placeholder="+X (XXX) XXX-XX-XX"
+                    value={formData.phone}
+                    onChange={(event) => updateField("phone", formatPhoneNumber(event.target.value))}
+                  />
+                </label>
+                <label className="organization-field">
+                  <span>Email</span>
+                  <input
+                    className="form-control"
+                    type="email"
+                    autoComplete="email"
+                    value={formData.email}
+                    onChange={(event) => updateField("email", event.target.value)}
+                  />
+                </label>
+                <label className="organization-field">
+                  <span>Второй телефон</span>
+                  <input
+                    className="form-control"
+                    type="tel"
+                    value={formData.secondPhone}
+                    onChange={(event) => updateField("secondPhone", event.target.value)}
+                  />
+                </label>
+                <label className="organization-field">
+                  <span>Статус сотрудника</span>
+                  <select
+                    className={`form-select employee-status-select ${employeeStatusClassName}`}
+                    value={formData.employeeStatus}
+                    onChange={(event) => updateField("employeeStatus", event.target.value)}
+                  >
+                    <option className="employee-status-option-active">Действующий</option>
+                    <option className="employee-status-option-former">Бывший</option>
+                  </select>
+                </label>
+                <label className="organization-field">
+                  <span>Должность</span>
+                  <input
+                    className="form-control"
+                    value={formData.position}
+                    onChange={(event) => updateField("position", event.target.value)}
+                  />
+                </label>
+                <label className="organization-field contact-role-field">
+                  <span>Роль</span>
+                  <select
+                    className="form-select"
+                    value={formData.role}
+                    onChange={(event) => updateField("role", event.target.value)}
+                  >
+                    <option>ЛПР</option>
+                    <option>Организатор тендера</option>
+                    <option>Закупщик</option>
+                    <option>Влияет на принятие решения</option>
+                    <option>Участвует в принятии решения</option>
+                  </select>
+                </label>
+              </div>
+            </section>
+
+            <aside className="contact-modal-related" aria-label="Связанные данные контакта">
+              <section className="contact-related-section" aria-labelledby="contact-tasks-heading">
+                <h3 className="contact-modal-section-title" id="contact-tasks-heading">Задачи по контакту</h3>
+                <div className="table-responsive">
+                  <table className="table align-middle mb-0 contact-tasks-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Наименование задачи</th>
+                        <th scope="col">Дата создания</th>
+                        <th scope="col">Ответственный</th>
+                        <th scope="col">Статус</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {relatedTasks.length ? relatedTasks.map((task) => (
+                        <tr key={task.id}>
+                          <td>{task.title}</td>
+                          <td>{task.createdAt || "—"}</td>
+                          <td>{userName(task.assigneeId)}</td>
+                          <td><span className={`badge ${statusClass(task.status)}`}>{task.status}</span></td>
+                        </tr>
+                      )) : (
+                        <tr><td className="text-secondary" colSpan="4">Задач по контакту пока нет</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section className="contact-related-section" aria-labelledby="contact-comments-heading">
+                <h3 className="contact-modal-section-title" id="contact-comments-heading">Комментарии по контакту</h3>
+                <div className="table-responsive">
+                  <table className="table align-middle mb-0 contact-comments-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Текст комментария</th>
+                        <th scope="col">Дата</th>
+                        <th scope="col">Автор</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {comments.length ? comments.map((comment) => (
+                        <tr key={comment.id}>
+                          <td>{comment.text}</td>
+                          <td>{comment.date}</td>
+                          <td>{userName(comment.authorId)}</td>
+                        </tr>
+                      )) : (
+                        <tr><td className="text-secondary" colSpan="3">Комментариев по контакту пока нет</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </aside>
+          </div>
+
+          <footer className="contact-modal-actions">
+            <button className="btn btn-outline-secondary" type="button" onClick={onClose}>Отмена</button>
+            <button className="btn btn-primary" type="submit">
+              {contact ? "Сохранить контакт" : "Добавить контакт"}
+            </button>
+          </footer>
+        </form>
       </section>
     </div>
   );
