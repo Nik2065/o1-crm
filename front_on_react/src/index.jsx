@@ -5,11 +5,174 @@ import "./styles.css";
 import { clientFiles, contacts, organizations, tasks, users } from "./mockData";
 
 const tabs = [
+  { id: "sales", label: "Продажи" },
   { id: "clients", label: "Организации и контакты" },
   { id: "files", label: "Файлы клиента" },
   { id: "tasks", label: "Задачи" },
   { id: "users", label: "Пользователи" },
   { id: "auth", label: "Вход и доступ" }
+];
+
+const salesStages = [
+  {
+    id: "proposal-discussion",
+    title: "Обсуждение КП",
+    leads: [{
+      id: 1,
+      organization: "ООО Ромашка",
+      proposal: "43-65-Проект освещения в Ульяновске",
+      contract: "32-26 Услуги проектирования",
+      activeTasks: 1,
+      completedTasks: 3
+    }, {
+      id: 2,
+      organization: "ООО Вектор",
+      proposal: "44-12-Модернизация системы вентиляции",
+      contract: "33-26 Проектные работы",
+      activeTasks: 2,
+      completedTasks: 1
+    }]
+  },
+  {
+    id: "proposal-sent",
+    title: "Выслано КП",
+    leads: [{
+      id: 3,
+      organization: "АО СтройИнвест",
+      proposal: "45-08-Проект электроснабжения склада",
+      contract: "34-26 Инженерное проектирование",
+      activeTasks: 1,
+      completedTasks: 2
+    }, {
+      id: 4,
+      organization: "ООО Северный квартал",
+      proposal: "45-19-Рабочая документация жилого комплекса",
+      contract: "35-26 Разработка документации",
+      activeTasks: 2,
+      completedTasks: 2
+    }]
+  },
+  {
+    id: "documents-signed",
+    title: "Документы подписаны",
+    leads: [{
+      id: 5,
+      organization: "ООО Технопарк",
+      proposal: "46-03-Проектирование производственного корпуса",
+      contract: "36-26 Комплекс проектных услуг",
+      activeTasks: 3,
+      completedTasks: 2
+    }, {
+      id: 6,
+      organization: "ГК Маяк",
+      proposal: "46-11-Обследование инженерных сетей",
+      contract: "37-26 Техническое обследование",
+      activeTasks: 1,
+      completedTasks: 4
+    }]
+  },
+  {
+    id: "work-in-progress",
+    title: "Ведутся работы",
+    leads: [{
+      id: 7,
+      organization: "ООО Городские решения",
+      proposal: "47-02-Проект благоустройства территории",
+      contract: "38-26 Проектные работы",
+      activeTasks: 4,
+      completedTasks: 5
+    }, {
+      id: 8,
+      organization: "ЗАО Энергосервис",
+      proposal: "47-15-Реконструкция теплового пункта",
+      contract: "39-26 Проектирование инженерных систем",
+      activeTasks: 2,
+      completedTasks: 6
+    }]
+  },
+  {
+    id: "acts-signing",
+    title: "На подписании актов",
+    leads: [{
+      id: 9,
+      organization: "ООО Альфа Девелопмент",
+      proposal: "48-04-Авторский надзор бизнес-центра",
+      contract: "40-26 Авторский надзор",
+      activeTasks: 1,
+      completedTasks: 8
+    }]
+  },
+  {
+    id: "completed",
+    title: "Выполнено",
+    leads: [{
+      id: 10,
+      organization: "ООО ПрофСтрой",
+      proposal: "48-21-Проект наружного освещения",
+      contract: "41-26 Проектирование освещения",
+      activeTasks: 0,
+      completedTasks: 7
+    }, {
+      id: 11,
+      organization: "ООО Монолит",
+      proposal: "49-02-Проект реконструкции офисного здания",
+      contract: "42-26 Комплексное проектирование",
+      activeTasks: 0,
+      completedTasks: 6
+    }, {
+      id: 12,
+      organization: "АО ВолгаСтрой",
+      proposal: "49-17-Проект системы пожарной безопасности",
+      contract: "43-26 Проектирование систем безопасности",
+      activeTasks: 0,
+      completedTasks: 5
+    }, {
+      id: 13,
+      organization: "ООО Комфорт Плюс",
+      proposal: "50-06-Проект внутреннего освещения бизнес-центра",
+      contract: "44-26 Проектирование освещения",
+      activeTasks: 0,
+      completedTasks: 9
+    }]
+  },
+  {
+    id: "rejected",
+    title: "Отказ",
+    leads: [{
+      id: 14,
+      organization: "ООО Стандарт",
+      proposal: "50-14-Проект реконструкции торгового центра",
+      contract: "45-26 Проектные работы",
+      activeTasks: 0,
+      completedTasks: 2
+    }, {
+      id: 15,
+      organization: "АО РегионСнаб",
+      proposal: "50-22-Проектирование складского комплекса",
+      contract: "46-26 Инженерное проектирование",
+      activeTasks: 0,
+      completedTasks: 1
+    }, {
+      id: 16,
+      organization: "ООО Новый формат",
+      proposal: "51-03-Проект внутренней отделки офиса",
+      contract: "47-26 Проектирование интерьеров",
+      activeTasks: 0,
+      completedTasks: 3
+    }]
+  },
+  {
+    id: "follow-up-later",
+    title: "Продолжить работу позже",
+    leads: [{
+      id: 17,
+      organization: "ООО Перспектива",
+      proposal: "51-18-Проект модернизации фасада",
+      contract: "48-26 Разработка проекта",
+      activeTasks: 1,
+      completedTasks: 2
+    }]
+  }
 ];
 
 function userName(id) {
@@ -75,7 +238,7 @@ function priorityClass(priority) {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState("clients");
+  const [activeTab, setActiveTab] = useState("sales");
 
   return (
     <div className="app-shell">
@@ -98,6 +261,7 @@ function App() {
         </aside>
 
         <main className="content">
+          {activeTab === "sales" && <SalesPage />}
           {activeTab === "clients" && <ClientsPage />}
           {activeTab === "files" && <FilesPage />}
           {activeTab === "tasks" && <TasksPage />}
@@ -107,6 +271,233 @@ function App() {
       </div>
       <AppFooter />
     </div>
+  );
+}
+
+function SalesPage() {
+  const [activeSalesTab, setActiveSalesTab] = useState("leads");
+  const [leadBoard, setLeadBoard] = useState(salesStages);
+  const [draggedLead, setDraggedLead] = useState(null);
+  const [dropTargetStageId, setDropTargetStageId] = useState(null);
+  const totalLeads = leadBoard.reduce((total, stage) => total + stage.leads.length, 0);
+  const topFunnelStageIds = ["proposal-discussion", "rejected", "follow-up-later"];
+  const topFunnelStages = leadBoard.filter((stage) => topFunnelStageIds.includes(stage.id));
+  const funnelStages = [
+    {
+      id: "initial-outcomes",
+      title: "Обсуждение КП, отказ и отложенная работа",
+      leads: topFunnelStages.flatMap((stage) => stage.leads),
+      breakdown: topFunnelStages
+    },
+    ...leadBoard.filter((stage) => !topFunnelStageIds.includes(stage.id))
+  ];
+
+  const moveLead = (leadId, sourceStageId, targetStageId) => {
+    if (sourceStageId === targetStageId) return;
+
+    setLeadBoard((currentBoard) => {
+      const sourceStage = currentBoard.find((stage) => stage.id === sourceStageId);
+      const lead = sourceStage?.leads.find((item) => String(item.id) === String(leadId));
+      if (!lead) return currentBoard;
+
+      return currentBoard.map((stage) => {
+        if (stage.id === sourceStageId) {
+          return { ...stage, leads: stage.leads.filter((item) => String(item.id) !== String(leadId)) };
+        }
+        if (stage.id === targetStageId) {
+          return { ...stage, leads: [...stage.leads, lead] };
+        }
+        return stage;
+      });
+    });
+  };
+
+  const startLeadDrag = (event, lead, sourceStageId) => {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(lead.id));
+    event.dataTransfer.setData("application/x-crm-source-stage", sourceStageId);
+    setDraggedLead({ leadId: String(lead.id), sourceStageId });
+  };
+
+  const dropLead = (event, targetStageId) => {
+    event.preventDefault();
+    const leadId = event.dataTransfer.getData("text/plain");
+    const sourceStageId = event.dataTransfer.getData("application/x-crm-source-stage");
+    if (leadId && sourceStageId) moveLead(leadId, sourceStageId, targetStageId);
+    setDraggedLead(null);
+    setDropTargetStageId(null);
+  };
+
+  return (
+    <section className="page-section">
+      <div className="section-header">
+        <div>
+          <h2>Продажи</h2>
+        </div>
+      </div>
+
+      <div className="crm-tabs" role="tablist" aria-label="Разделы продаж">
+        <button
+          id="sales-leads-tab"
+          className={`crm-tab ${activeSalesTab === "leads" ? "active" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={activeSalesTab === "leads"}
+          aria-controls="sales-leads-panel"
+          onClick={() => setActiveSalesTab("leads")}
+        >
+          Работа с лидами
+        </button>
+        <button
+          id="sales-pipeline-tab"
+          className={`crm-tab ${activeSalesTab === "pipeline" ? "active" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={activeSalesTab === "pipeline"}
+          aria-controls="sales-pipeline-panel"
+          onClick={() => setActiveSalesTab("pipeline")}
+        >
+          Воронка продаж
+        </button>
+      </div>
+
+      <div
+        id="sales-leads-panel"
+        className="sales-leads-panel"
+        role="tabpanel"
+        aria-labelledby="sales-leads-tab"
+        hidden={activeSalesTab !== "leads"}
+      >
+        <div className="sales-board" aria-label="Доска работы с лидами">
+          {leadBoard.map((stage) => (
+            <section
+              className={`sales-column ${dropTargetStageId === stage.id ? "sales-column-drop-target" : ""}`}
+              key={stage.id}
+              aria-labelledby={`sales-stage-${stage.id}`}
+              onDragOver={(event) => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+                setDropTargetStageId((current) => current === stage.id ? current : stage.id);
+              }}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setDropTargetStageId(null);
+              }}
+              onDrop={(event) => dropLead(event, stage.id)}
+            >
+              <header className="sales-column-header">
+                <h3 id={`sales-stage-${stage.id}`}>{stage.title}</h3>
+                <span className="sales-column-count" aria-label={`${stage.leads.length} лидов`}>
+                  {stage.leads.length}
+                </span>
+              </header>
+              <div className="sales-card-list" role="list">
+                {stage.leads.length ? stage.leads.map((lead) => (
+                  <article
+                    className={`sales-lead-card ${draggedLead?.leadId === String(lead.id) ? "sales-lead-card-dragging" : ""}`}
+                    key={lead.id}
+                    role="listitem"
+                    draggable
+                    onDragStart={(event) => startLeadDrag(event, lead, stage.id)}
+                    onDragEnd={() => {
+                      setDraggedLead(null);
+                      setDropTargetStageId(null);
+                    }}
+                  >
+                    <div className="sales-lead-card-grip" aria-hidden="true" />
+                    <div className="sales-lead-card-body">
+                      <div className="sales-lead-name">
+                        <span className="sales-lead-label">Наименование лида</span>
+                        <h4>{lead.organization}</h4>
+                      </div>
+                      <div className="sales-lead-details">
+                        <div className="sales-lead-field">
+                          <span className="sales-lead-label">КП</span>
+                          <span>{lead.proposal}</span>
+                        </div>
+                        <div className="sales-lead-field">
+                          <span className="sales-lead-label">Договор</span>
+                          <span>{lead.contract}</span>
+                        </div>
+                      </div>
+                      <div className="sales-lead-tasks">
+                        <div><span className="sales-task-dot sales-task-dot-active" />Задач в работе: <strong>{lead.activeTasks}</strong></div>
+                        <div><span className="sales-task-dot sales-task-dot-done" />Задач выполнено: <strong>{lead.completedTasks}</strong></div>
+                      </div>
+                      <label className="sales-lead-move">
+                        <span>Переместить в этап</span>
+                        <select
+                          className="form-select form-select-sm"
+                          aria-label={`Переместить лид ${lead.organization} в этап`}
+                          value={stage.id}
+                          onChange={(event) => moveLead(lead.id, stage.id, event.target.value)}
+                        >
+                          {leadBoard.map((option) => <option value={option.id} key={option.id}>{option.title}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                  </article>
+                )) : (
+                  <div className="sales-empty-column">Нет карточек</div>
+                )}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
+      <div
+        id="sales-pipeline-panel"
+        className="panel sales-tab-panel"
+        role="tabpanel"
+        aria-labelledby="sales-pipeline-tab"
+        hidden={activeSalesTab !== "pipeline"}
+      >
+        <div className="sales-funnel-heading">
+          <div>
+            <div className="panel-title">Воронка продаж</div>
+            <div className="text-secondary">Распределение лидов по статусам</div>
+          </div>
+          <div className="sales-funnel-total">
+            <span>Всего лидов</span>
+            <strong>{totalLeads}</strong>
+          </div>
+        </div>
+        <ol className="sales-funnel" aria-label="Лиды по статусам">
+          {funnelStages.map((stage, index) => (
+            <li
+              className="sales-funnel-stage"
+              key={stage.id}
+              style={{ "--sales-funnel-width": `${100 - index * 7}%` }}
+            >
+              <div className="sales-funnel-stage-heading">
+                <h3>{stage.title}</h3>
+                <span className="sales-column-count">{stage.leads.length}</span>
+              </div>
+              {stage.breakdown ? (
+                <div className="sales-funnel-breakdown">
+                  {stage.breakdown.map((substage) => (
+                    <section className="sales-funnel-substage" key={substage.id}>
+                      <div className="sales-funnel-substage-heading">
+                        <h4>{substage.title}</h4>
+                        <span>{substage.leads.length}</span>
+                      </div>
+                      {substage.leads.length ? (
+                        <ul className="sales-funnel-leads">
+                          {substage.leads.map((lead) => <li key={lead.id}>{lead.organization}</li>)}
+                        </ul>
+                      ) : <p className="sales-funnel-empty">Нет лидов на этом этапе</p>}
+                    </section>
+                  ))}
+                </div>
+              ) : stage.leads.length ? (
+                <ul className="sales-funnel-leads">
+                  {stage.leads.map((lead) => <li key={lead.id}>{lead.organization}</li>)}
+                </ul>
+              ) : <p className="sales-funnel-empty">Нет лидов на этом этапе</p>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
