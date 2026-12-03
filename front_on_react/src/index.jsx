@@ -2,13 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./styles.css";
-import { clientFiles, contacts, organizations, tasks, users } from "./mockData";
+import { clientFiles, constructionObjects, contacts, organizations, tasks, users } from "./mockData";
 
 const tabs = [
+  { id: "notes", label: "Намётки" },
   { id: "sales", label: "Продажи" },
   { id: "clients", label: "Организации и контакты" },
   { id: "files", label: "Файлы клиента" },
   { id: "tasks", label: "Задачи" },
+  { id: "construction-sites", label: "Строительные объекты" },
   { id: "users", label: "Пользователи" },
   { id: "auth", label: "Вход и доступ" }
 ];
@@ -201,7 +203,10 @@ function statusClass(status) {
     Клиент: "text-bg-success",
     Новый: "text-bg-info",
     Новая: "text-bg-secondary",
+    Планируется: "text-bg-info",
     Выполнена: "text-bg-success",
+    Строится: "text-bg-primary",
+    "Строительство завершено": "text-bg-success",
     Просрочена: "text-bg-danger",
     Активен: "text-bg-success",
     Приглашен: "text-bg-warning",
@@ -238,7 +243,7 @@ function priorityClass(priority) {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState("sales");
+  const [activeTab, setActiveTab] = useState("notes");
 
   return (
     <div className="app-shell">
@@ -261,16 +266,107 @@ function App() {
         </aside>
 
         <main className="content">
+          {activeTab === "notes" && <NotesPage />}
           {activeTab === "sales" && <SalesPage />}
           {activeTab === "clients" && <ClientsPage />}
           {activeTab === "files" && <FilesPage />}
           {activeTab === "tasks" && <TasksPage />}
+          {activeTab === "construction-sites" && <ConstructionSitesPage />}
           {activeTab === "users" && <UsersPage />}
           {activeTab === "auth" && <AuthPage />}
         </main>
       </div>
       <AppFooter />
     </div>
+  );
+}
+
+function NotesPage() {
+  const emptyContact = { name: "", position: "", phone: "", email: "", whatsapp: "", telegram: "" };
+  const [contactForm, setContactForm] = useState(emptyContact);
+  const [notes, setNotes] = useState([]);
+  const fields = [
+    { name: "name", label: "Имя", type: "text", required: true },
+    { name: "position", label: "Должность", type: "text" },
+    { name: "phone", label: "Номер телефона", type: "tel" },
+    { name: "email", label: "Email", type: "email" },
+    { name: "whatsapp", label: "WhatsApp", type: "tel" },
+    { name: "telegram", label: "Telegram", type: "text" }
+  ];
+
+  const addContact = (event) => {
+    event.preventDefault();
+    setNotes((currentNotes) => [{ ...contactForm, id: Date.now() }, ...currentNotes]);
+    setContactForm(emptyContact);
+  };
+
+  return (
+    <section className="page-section">
+      <div className="section-header">
+        <h2>Намётки</h2>
+      </div>
+      <div className="row">
+        <div className="col-12 col-sm-6 col-md-5 col-lg-4">
+          <form className="panel notes-contact-form" onSubmit={addContact}>
+            {fields.map((field) => (
+              <label className="notes-contact-field" htmlFor={`notes-${field.name}`} key={field.name}>
+                <span>{field.label}</span>
+                <input
+                  className="form-control"
+                  id={`notes-${field.name}`}
+                  type={field.type}
+                  value={contactForm[field.name]}
+                  required={field.required || false}
+                  onChange={(event) => setContactForm({ ...contactForm, [field.name]: event.target.value })}
+                />
+              </label>
+            ))}
+            <button className="btn btn-primary align-self-start" type="submit">Добавить</button>
+          </form>
+        </div>
+      </div>
+
+      <div className="notes-tables">
+        <NotesContactTable title="Намётки" entries={notes} />
+        <NotesContactTable title="Потенциальные клиенты" entries={[]} />
+        <NotesContactTable title="Архив" entries={[]} />
+      </div>
+    </section>
+  );
+}
+
+function NotesContactTable({ title, entries }) {
+  const columns = [
+    ["name", "Имя"],
+    ["position", "Должность"],
+    ["phone", "Номер телефона"],
+    ["email", "Email"],
+    ["whatsapp", "WhatsApp"],
+    ["telegram", "Telegram"]
+  ];
+
+  return (
+    <section className="notes-table-section">
+      <h3>{title}</h3>
+      <div className="panel notes-table-panel">
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 notes-table">
+            <thead>
+              <tr>{columns.map(([, label]) => <th scope="col" key={label}>{label}</th>)}</tr>
+            </thead>
+            <tbody>
+              {entries.length ? entries.map((entry) => (
+                <tr key={entry.id}>
+                  {columns.map(([field]) => <td key={field}>{entry[field] || "—"}</td>)}
+                </tr>
+              )) : (
+                <tr><td className="notes-table-empty" colSpan={columns.length}>Пока нет записей</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -1362,6 +1458,45 @@ function TasksPage() {
             </div>
           </div>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function ConstructionSitesPage() {
+  return (
+    <section className="page-section">
+      <div className="section-header">
+        <div>
+          <h2>Строительные объекты</h2>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="table-responsive">
+          <table className="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Id</th>
+                <th scope="col">Наименование</th>
+                <th scope="col">Статус</th>
+                <th scope="col">Исполнители по проектированию</th>
+                <th scope="col">Исполнители по работам</th>
+              </tr>
+            </thead>
+            <tbody>
+              {constructionObjects.map((site) => (
+                <tr key={site.id}>
+                  <td>{site.id}</td>
+                  <td className="fw-semibold">{site.name}</td>
+                  <td><span className={`badge ${statusClass(site.status)}`}>{site.status}</span></td>
+                  <td>{site.designContractors}</td>
+                  <td>{site.workContractors}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );

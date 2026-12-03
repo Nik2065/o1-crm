@@ -219,6 +219,30 @@ export const tasks = [
   }
 ];
 
+export const constructionObjects = [
+  {
+    id: 1,
+    name: "Жилой комплекс «Северный парк»",
+    status: "Планируется",
+    designContractors: "ООО «АрхПроект», ООО «ГрадСервис»",
+    workContractors: "ООО «МонолитСтрой», ООО «СеверСтрой», ООО «ИнжСети»"
+  },
+  {
+    id: 2,
+    name: "Бизнес-центр «Волга»",
+    status: "Строится",
+    designContractors: "ООО «ГрадПроект», ООО «ПроектПлюс», ООО «ИнжПроект»",
+    workContractors: "ООО «ВолгаСтрой», ООО «СтройМонтаж»"
+  },
+  {
+    id: 3,
+    name: "Школа № 24",
+    status: "Строительство завершено",
+    designContractors: "ООО «ПрофПроект», ООО «ШколаПроект»",
+    workContractors: "ООО «ТехСтрой», ООО «СтройКонтроль», ООО «Инженерные решения»"
+  }
+];
+
 export const clientFiles = [
   {
     id: 401,
