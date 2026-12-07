@@ -289,3 +289,102 @@ export const clientFiles = [
     comment: "Первичная версия, отправка еще не подтверждена."
   }
 ];
+
+export const noteEntries = [
+  {
+    id: 701,
+    name: "Андрей Беляев",
+    position: "Генеральный директор",
+    phone: "+7 (901) 555-01-20",
+    email: "a.belyaev@example.com",
+    whatsapp: "+7 (901) 555-01-20",
+    telegram: "@belyaev_demo"
+  },
+  {
+    id: 702,
+    name: "Мария Смирнова",
+    position: "Руководитель проектов",
+    phone: "+7 (901) 555-02-31",
+    email: "m.smirnova@example.com",
+    whatsapp: "+7 (901) 555-02-31",
+    telegram: "@smirnova_demo"
+  },
+  {
+    id: 703,
+    name: "Денис Волков",
+    position: "Технический директор",
+    phone: "+7 (901) 555-03-42",
+    email: "d.volkov@example.com",
+    whatsapp: "+7 (901) 555-03-42",
+    telegram: "@volkov_demo"
+  },
+  {
+    id: 704,
+    name: "Елена Захарова",
+    position: "Специалист по закупкам",
+    phone: "+7 (901) 555-04-53",
+    email: "e.zakharova@example.com",
+    whatsapp: "+7 (901) 555-04-53",
+    telegram: "@zakharova_demo"
+  }
+];
+
+export const potentialClientEntries = [
+  {
+    id: 711,
+    name: "Сергей Фомин",
+    position: "Коммерческий директор",
+    phone: "+7 (901) 555-11-20",
+    email: "s.fomin@example.com",
+    whatsapp: "+7 (901) 555-11-20",
+    telegram: "@fomin_demo"
+  },
+  {
+    id: 712,
+    name: "Ольга Миронова",
+    position: "Руководитель отдела развития",
+    phone: "+7 (901) 555-12-31",
+    email: "o.mironova@example.com",
+    whatsapp: "+7 (901) 555-12-31",
+    telegram: "@mironova_demo"
+  },
+  {
+    id: 713,
+    name: "Павел Громов",
+    position: "Главный инженер",
+    phone: "+7 (901) 555-13-42",
+    email: "p.gromov@example.com",
+    whatsapp: "+7 (901) 555-13-42",
+    telegram: "@gromov_demo"
+  }
+];
+
+export const archivedContactEntries = [
+  {
+    id: 721,
+    name: "Ирина Козлова",
+    position: "Менеджер по развитию",
+    phone: "+7 (901) 555-21-20",
+    email: "i.kozlova@example.com",
+    whatsapp: "+7 (901) 555-21-20",
+    telegram: "@kozlova_demo"
+  },
+  {
+    id: 722,
+    name: "Михаил Егоров",
+    position: "Руководитель строительства",
+    phone: "+7 (901) 555-22-31",
+    email: "m.egorov@example.com",
+    whatsapp: "+7 (901) 555-22-31",
+    telegram: "@egorov_demo"
+  },
+  {
+    id: 723,
+    name: "Татьяна Лебедева",
+    position: "Архитектор",
+    phone: "+7 (901) 555-23-42",
+    email: "t.lebedeva@example.com",
+    whatsapp: "+7 (901) 555-23-42",
+    telegram: "@lebedeva_demo"
+  }
+];

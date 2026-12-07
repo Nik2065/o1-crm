@@ -2,17 +2,31 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./styles.css";
-import { clientFiles, constructionObjects, contacts, organizations, tasks, users } from "./mockData";
+import {
+  archivedContactEntries,
+  clientFiles,
+  constructionObjects,
+  commercialProposalArchive,
+  commercialProposalsInProgress,
+  commercialProposalsWithContracts,
+  contacts,
+  noteEntries,
+  organizations,
+  potentialClientEntries,
+  tasks,
+  users
+} from "./mockData";
 
 const tabs = [
   { id: "notes", label: "Намётки" },
-  { id: "sales", label: "Продажи" },
+  { id: "commercial-proposals", label: "Коммерческие предложения" },
   { id: "clients", label: "Организации и контакты" },
   { id: "files", label: "Файлы клиента" },
   { id: "tasks", label: "Задачи" },
   { id: "construction-sites", label: "Строительные объекты" },
   { id: "users", label: "Пользователи" },
-  { id: "auth", label: "Вход и доступ" }
+  { id: "auth", label: "Вход и доступ" },
+  { id: "sales", label: "Продажи:удалить", dividerBefore: true }
 ];
 
 const salesStages = [
@@ -252,21 +266,24 @@ function App() {
         <aside className="sidebar">
           <nav className="nav flex-column gap-1" aria-label="Основная навигация">
             {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                className={`nav-link text-start ${activeTab === tab.id ? "active" : ""}`}
-                type="button"
-                aria-current={activeTab === tab.id ? "page" : undefined}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                {tab.label}
-              </button>
+              <React.Fragment key={tab.id}>
+                {tab.dividerBefore && <div className="nav-divider" aria-hidden="true" />}
+                <button
+                  className={`nav-link text-start ${activeTab === tab.id ? "active" : ""}`}
+                  type="button"
+                  aria-current={activeTab === tab.id ? "page" : undefined}
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              </React.Fragment>
             ))}
           </nav>
         </aside>
 
         <main className="content">
           {activeTab === "notes" && <NotesPage />}
+          {activeTab === "commercial-proposals" && <CommercialProposalsPage />}
           {activeTab === "sales" && <SalesPage />}
           {activeTab === "clients" && <ClientsPage />}
           {activeTab === "files" && <FilesPage />}
@@ -284,7 +301,8 @@ function App() {
 function NotesPage() {
   const emptyContact = { name: "", position: "", phone: "", email: "", whatsapp: "", telegram: "" };
   const [contactForm, setContactForm] = useState(emptyContact);
-  const [notes, setNotes] = useState([]);
+  const [notes, setNotes] = useState(noteEntries);
+  const [showExtraFields, setShowExtraFields] = useState(false);
   const fields = [
     { name: "name", label: "Имя", type: "text", required: true },
     { name: "position", label: "Должность", type: "text" },
@@ -298,7 +316,22 @@ function NotesPage() {
     event.preventDefault();
     setNotes((currentNotes) => [{ ...contactForm, id: Date.now() }, ...currentNotes]);
     setContactForm(emptyContact);
+    setShowExtraFields(false);
   };
+
+  const renderField = (field) => (
+    <label className="notes-contact-field" htmlFor={`notes-${field.name}`} key={field.name}>
+      <span>{field.label}</span>
+      <input
+        className="form-control"
+        id={`notes-${field.name}`}
+        type={field.type}
+        value={contactForm[field.name]}
+        required={field.required || false}
+        onChange={(event) => setContactForm({ ...contactForm, [field.name]: event.target.value })}
+      />
+    </label>
+  );
 
   return (
     <section className="page-section">
@@ -306,30 +339,34 @@ function NotesPage() {
         <h2>Намётки</h2>
       </div>
       <div className="row">
-        <div className="col-12 col-sm-6 col-md-5 col-lg-4">
+        <div className="col-12 col-sm-6 col-md-5 col-lg-5 col-xxl-4">
           <form className="panel notes-contact-form" onSubmit={addContact}>
-            {fields.map((field) => (
-              <label className="notes-contact-field" htmlFor={`notes-${field.name}`} key={field.name}>
-                <span>{field.label}</span>
-                <input
-                  className="form-control"
-                  id={`notes-${field.name}`}
-                  type={field.type}
-                  value={contactForm[field.name]}
-                  required={field.required || false}
-                  onChange={(event) => setContactForm({ ...contactForm, [field.name]: event.target.value })}
-                />
-              </label>
-            ))}
-            <button className="btn btn-primary align-self-start" type="submit">Добавить</button>
+            <div className="notes-contact-fields">
+              {fields.slice(0, 2).map(renderField)}
+            </div>
+            <div className="notes-contact-actions">
+              <button
+                className="btn btn-outline-secondary"
+                type="button"
+                aria-expanded={showExtraFields}
+                aria-controls="notes-extra-fields"
+                onClick={() => setShowExtraFields((shown) => !shown)}
+              >
+                {showExtraFields ? "Скрыть поля" : "Дополнительные поля"}
+              </button>
+              <button className="btn btn-primary" type="submit">Добавить</button>
+            </div>
+            <div id="notes-extra-fields" className="notes-contact-fields notes-contact-extra-fields" hidden={!showExtraFields}>
+              {fields.slice(2).map(renderField)}
+            </div>
           </form>
         </div>
       </div>
 
       <div className="notes-tables">
         <NotesContactTable title="Намётки" entries={notes} />
-        <NotesContactTable title="Потенциальные клиенты" entries={[]} />
-        <NotesContactTable title="Архив" entries={[]} />
+        <NotesContactTable title="Потенциальные клиенты" entries={potentialClientEntries} />
+        <NotesContactTable title="Архив" entries={archivedContactEntries} />
       </div>
     </section>
   );
@@ -362,6 +399,107 @@ function NotesContactTable({ title, entries }) {
               )) : (
                 <tr><td className="notes-table-empty" colSpan={columns.length}>Пока нет записей</td></tr>
               )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CommercialProposalsPage() {
+  const [activeTab, setActiveTab] = useState("proposals");
+
+  return (
+    <section className="page-section">
+      <div className="section-header">
+        <div>
+          <h2>Коммерческие предложения</h2>
+        </div>
+      </div>
+
+      <div className="crm-tabs" role="tablist" aria-label="Разделы коммерческих предложений">
+        <button
+          id="commercial-proposals-tab"
+          className={`crm-tab ${activeTab === "proposals" ? "active" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "proposals"}
+          aria-controls="commercial-proposals-panel"
+          onClick={() => setActiveTab("proposals")}
+        >
+          КП
+        </button>
+        <button
+          id="commercial-proposals-analytics-tab"
+          className={`crm-tab ${activeTab === "analytics" ? "active" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "analytics"}
+          aria-controls="commercial-proposals-analytics-panel"
+          onClick={() => setActiveTab("analytics")}
+        >
+          Аналитика по КП
+        </button>
+      </div>
+
+      <div
+        id="commercial-proposals-panel"
+        className="crm-tab-panel"
+        role="tabpanel"
+        aria-labelledby="commercial-proposals-tab"
+        hidden={activeTab !== "proposals"}
+      >
+        <div className="commercial-proposal-lists">
+          <CommercialProposalList title="КП в работе" entries={commercialProposalsInProgress} />
+          <CommercialProposalList title="КП - Договор" entries={commercialProposalsWithContracts} />
+          <CommercialProposalList title="КП-Архив" entries={commercialProposalArchive} />
+        </div>
+      </div>
+      <div
+        id="commercial-proposals-analytics-panel"
+        className="panel crm-tab-panel"
+        role="tabpanel"
+        aria-labelledby="commercial-proposals-analytics-tab"
+        hidden={activeTab !== "analytics"}
+      >
+        <div className="panel-title">Аналитика по КП</div>
+        <div className="text-secondary">Раздел пока не заполнен.</div>
+      </div>
+    </section>
+  );
+}
+
+function CommercialProposalList({ title, entries }) {
+  return (
+    <section className="commercial-proposal-list">
+      <h3>{title}</h3>
+      <div className="panel notes-table-panel">
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 commercial-proposal-table">
+            <thead>
+              <tr>
+                <th scope="col">Id</th>
+                <th scope="col">№ КП</th>
+                <th scope="col">Наименование</th>
+                <th scope="col">Организация</th>
+                <th scope="col">Дата создания</th>
+                <th scope="col">Сумма</th>
+                <th scope="col">Договор</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((proposal) => (
+                <tr key={proposal.id}>
+                  <td>{proposal.id}</td>
+                  <td>{proposal.number}</td>
+                  <td className="fw-semibold">{proposal.title}</td>
+                  <td>{proposal.organization}</td>
+                  <td>{proposal.createdAt}</td>
+                  <td>{proposal.amount}</td>
+                  <td>{proposal.contract || "—"}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
