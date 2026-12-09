@@ -299,6 +299,7 @@ function App() {
 }
 
 function NotesPage() {
+  const [activeNotesTab, setActiveNotesTab] = useState("notes");
   const emptyContact = { name: "", position: "", phone: "", email: "", whatsapp: "", telegram: "" };
   const [contactForm, setContactForm] = useState(emptyContact);
   const [notes, setNotes] = useState(noteEntries);
@@ -338,35 +339,78 @@ function NotesPage() {
       <div className="section-header">
         <h2>Намётки</h2>
       </div>
-      <div className="row">
-        <div className="col-12 col-sm-6 col-md-5 col-lg-5 col-xxl-4">
-          <form className="panel notes-contact-form" onSubmit={addContact}>
-            <div className="notes-contact-fields">
-              {fields.slice(0, 2).map(renderField)}
-            </div>
-            <div className="notes-contact-actions">
-              <button
-                className="btn btn-outline-secondary"
-                type="button"
-                aria-expanded={showExtraFields}
-                aria-controls="notes-extra-fields"
-                onClick={() => setShowExtraFields((shown) => !shown)}
-              >
-                {showExtraFields ? "Скрыть поля" : "Дополнительные поля"}
-              </button>
-              <button className="btn btn-primary" type="submit">Добавить</button>
-            </div>
-            <div id="notes-extra-fields" className="notes-contact-fields notes-contact-extra-fields" hidden={!showExtraFields}>
-              {fields.slice(2).map(renderField)}
-            </div>
-          </form>
-        </div>
+      <div className="crm-tabs" role="tablist" aria-label="Разделы намёток">
+        <button
+          id="notes-list-tab"
+          className={`crm-tab ${activeNotesTab === "notes" ? "active" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={activeNotesTab === "notes"}
+          aria-controls="notes-list-panel"
+          onClick={() => setActiveNotesTab("notes")}
+        >
+          Намётки
+        </button>
+        <button
+          id="notes-analytics-tab"
+          className={`crm-tab ${activeNotesTab === "analytics" ? "active" : ""}`}
+          type="button"
+          role="tab"
+          aria-selected={activeNotesTab === "analytics"}
+          aria-controls="notes-analytics-panel"
+          onClick={() => setActiveNotesTab("analytics")}
+        >
+          Аналитика по контактам
+        </button>
       </div>
 
-      <div className="notes-tables">
-        <NotesContactTable title="Намётки" entries={notes} />
-        <NotesContactTable title="Потенциальные клиенты" entries={potentialClientEntries} />
-        <NotesContactTable title="Архив" entries={archivedContactEntries} />
+      <div
+        id="notes-list-panel"
+        className="crm-tab-panel"
+        role="tabpanel"
+        aria-labelledby="notes-list-tab"
+        hidden={activeNotesTab !== "notes"}
+      >
+        <div className="row">
+          <div className="col-12 col-sm-6 col-md-5 col-lg-5 col-xxl-4">
+            <form className="panel notes-contact-form" onSubmit={addContact}>
+              <div className="notes-contact-fields">
+                {fields.slice(0, 2).map(renderField)}
+              </div>
+              <div className="notes-contact-actions">
+                <button
+                  className="btn btn-outline-secondary"
+                  type="button"
+                  aria-expanded={showExtraFields}
+                  aria-controls="notes-extra-fields"
+                  onClick={() => setShowExtraFields((shown) => !shown)}
+                >
+                  {showExtraFields ? "Скрыть поля" : "Дополнительные поля"}
+                </button>
+                <button className="btn btn-primary" type="submit">Добавить</button>
+              </div>
+              <div id="notes-extra-fields" className="notes-contact-fields notes-contact-extra-fields" hidden={!showExtraFields}>
+                {fields.slice(2).map(renderField)}
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div className="notes-tables">
+          <NotesContactTable title="Намётки" entries={notes} />
+          <NotesContactTable title="Потенциальные клиенты" entries={potentialClientEntries} />
+          <NotesContactTable title="Архив" entries={archivedContactEntries} />
+        </div>
+      </div>
+      <div
+        id="notes-analytics-panel"
+        className="panel crm-tab-panel"
+        role="tabpanel"
+        aria-labelledby="notes-analytics-tab"
+        hidden={activeNotesTab !== "analytics"}
+      >
+        <div className="panel-title">Аналитика по контактам</div>
+        <div className="text-secondary">Раздел пока не заполнен.</div>
       </div>
     </section>
   );
@@ -474,7 +518,7 @@ function CommercialProposalList({ title, entries }) {
   return (
     <section className="commercial-proposal-list">
       <h3>{title}</h3>
-      <div className="panel notes-table-panel">
+      <div className="panel commercial-proposal-table-panel">
         <div className="table-responsive">
           <table className="table align-middle mb-0 commercial-proposal-table">
             <thead>

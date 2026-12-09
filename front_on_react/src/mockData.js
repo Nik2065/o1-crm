@@ -388,3 +388,138 @@ export const archivedContactEntries = [
     telegram: "@lebedeva_demo"
   }
 ];
+
+export const commercialProposalsInProgress = [
+  {
+    id: 801,
+    number: "КП-2026-041",
+    title: "Проект освещения в Ульяновске",
+    organization: "ООО Ромашка",
+    createdAt: "24.11.2026",
+    amount: "1 450 000 ₽",
+    contract: "—"
+  },
+  {
+    id: 802,
+    number: "КП-2026-046",
+    title: "Модернизация системы вентиляции",
+    organization: "ООО Вектор",
+    createdAt: "27.11.2026",
+    amount: "2 180 000 ₽",
+    contract: "—"
+  }
+];
+
+export const commercialProposalsWithContracts = [
+  {
+    id: 803,
+    number: "КП-2026-033",
+    title: "Проектирование производственного корпуса",
+    organization: "ООО Технопарк",
+    createdAt: "15.11.2026",
+    amount: "3 750 000 ₽",
+    contract: "36-26 Комплекс проектных услуг"
+  },
+  {
+    id: 804,
+    number: "КП-2026-034",
+    title: "Обследование инженерных сетей",
+    organization: "ГК Маяк",
+    createdAt: "16.11.2026",
+    amount: "980 000 ₽",
+    contract: "37-26 Техническое обследование"
+  },
+  {
+    id: 805,
+    number: "КП-2026-038",
+    title: "Проект благоустройства территории",
+    organization: "ООО Городские решения",
+    createdAt: "20.11.2026",
+    amount: "2 640 000 ₽",
+    contract: "38-26 Проектные работы"
+  }
+];
+
+export const commercialProposalArchive = [
+  {
+    id: 806,
+    number: "КП-2026-012",
+    title: "Реконструкция торгового центра",
+    organization: "ООО Стандарт",
+    createdAt: "08.10.2026",
+    amount: "4 300 000 ₽",
+    contract: "—"
+  },
+  {
+    id: 807,
+    number: "КП-2026-014",
+    title: "Проектирование складского комплекса",
+    organization: "АО РегионСнаб",
+    createdAt: "12.10.2026",
+    amount: "3 100 000 ₽",
+    contract: "—"
+  },
+  {
+    id: 808,
+    number: "КП-2026-017",
+    title: "Проект внутренней отделки офиса",
+    organization: "ООО Новый формат",
+    createdAt: "16.10.2026",
+    amount: "1 280 000 ₽",
+    contract: "—"
+  },
+  {
+    id: 809,
+    number: "КП-2026-019",
+    title: "Проект системы пожарной безопасности",
+    organization: "АО ВолгаСтрой",
+    createdAt: "21.10.2026",
+    amount: "860 000 ₽",
+    contract: "—"
+  },
+  {
+    id: 810,
+    number: "КП-2026-022",
+    title: "Авторский надзор бизнес-центра",
+    organization: "ООО Альфа Девелопмент",
+    createdAt: "28.10.2026",
+    amount: "720 000 ₽",
+    contract: "—"
+  },
+  {
+    id: 811,
+    number: "КП-2026-025",
+    title: "Проект наружного освещения",
+    organization: "ООО ПрофСтрой",
+    createdAt: "02.11.2026",
+    amount: "1 090 000 ₽",
+    contract: "—"
+  },
+  {
+    id: 812,
+    number: "КП-2026-028",
+    title: "Проект реконструкции офисного здания",
+    organization: "ООО Монолит",
+    createdAt: "05.11.2026",
+    amount: "2 950 000 ₽",
+    contract: "—"
+  },
+  {
+    id: 813,
+    number: "КП-2026-030",
+    title: "Проект модернизации фасада",
+    organization: "ООО Перспектива",
+    createdAt: "09.11.2026",
+    amount: "1 870 000 ₽",
+    contract: "—"
+  },
+  {
+    id: 814,
+    number: "КП-2026-032",
+    title: "Рабочая документация жилого комплекса",
+    organization: "ООО Северный квартал",
+    createdAt: "12.11.2026",
+    amount: "5 200 000 ₽",
+    contract: "—"
+  }
+];

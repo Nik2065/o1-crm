@@ -213,18 +213,30 @@ body {
   gap: 30px;
 }
 
-.notes-table-section h3 {
+.commercial-proposal-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.notes-table-section h3,
+.commercial-proposal-list h3 {
   margin: 0 0 12px;
   font-size: 18px;
   font-weight: 700;
 }
 
-.notes-table-panel {
+.notes-table-panel,
+.commercial-proposal-table-panel {
   overflow: hidden;
 }
 
 .notes-table {
   min-width: 900px;
+}
+
+.commercial-proposal-table {
+  min-width: 1100px;
 }
 
 .notes-table-empty {
