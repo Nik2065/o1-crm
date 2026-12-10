@@ -235,6 +235,35 @@ body {
   min-width: 900px;
 }
 
+.contact-analytics-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--crm-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.contact-analytics-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contact-analytics-summary h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.contact-analytics-summary-table {
+  min-width: 1100px;
+}
+
+.contact-analytics-table {
+  min-width: 1100px;
+}
+
 .commercial-proposal-table {
   min-width: 1100px;
 }
@@ -396,6 +425,58 @@ body {
   font-size: 18px;
 }
 
+.organization-related-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.organization-related-grid > .organization-card-section {
+  min-width: 0;
+}
+
+.organization-subsection-title {
+  margin: 20px 0 10px;
+  color: var(--crm-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.organization-construction-list {
+  width: 50%;
+  max-width: 100%;
+}
+
+.organization-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.organization-section-heading .panel-title {
+  margin-bottom: 0;
+}
+
+.organization-action-modal {
+  width: min(100%, 620px);
+}
+
+.organization-action-form {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.organization-action-fields {
+  display: grid;
+  gap: 16px;
+  padding: 20px 22px;
+  overflow-y: auto;
+}
+
 .organization-fields-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -457,15 +538,34 @@ body {
 }
 
 .organization-contracts-table {
-  max-width: 560px;
+  min-width: 560px;
 }
 
 .organization-comments-table {
-  min-width: 640px;
+  min-width: 500px;
+}
+
+.organization-tasks-table {
+  min-width: 500px;
+}
+
+.organization-construction-table,
+.organization-files-table {
+  min-width: 620px;
 }
 
 .organization-contacts-table {
   min-width: 850px;
+}
+
+@media (max-width: 900px) {
+  .organization-related-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .organization-construction-list {
+    width: 100%;
+  }
 }
 
 .organization-contacts-heading {

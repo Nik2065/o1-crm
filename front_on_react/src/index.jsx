@@ -5,6 +5,7 @@ import "./styles.css";
 import {
   archivedContactEntries,
   clientFiles,
+  contactAnalyticsEntries,
   constructionObjects,
   commercialProposalArchive,
   commercialProposalsInProgress,
@@ -221,6 +222,11 @@ function statusClass(status) {
     Выполнена: "text-bg-success",
     Строится: "text-bg-primary",
     "Строительство завершено": "text-bg-success",
+    Действует: "text-bg-success",
+    Завершен: "text-bg-secondary",
+    Расторгнут: "text-bg-danger",
+    Договор: "text-bg-success",
+    Архив: "text-bg-secondary",
     Просрочена: "text-bg-danger",
     Активен: "text-bg-success",
     Приглашен: "text-bg-warning",
@@ -303,6 +309,7 @@ function NotesPage() {
   const emptyContact = { name: "", position: "", phone: "", email: "", whatsapp: "", telegram: "" };
   const [contactForm, setContactForm] = useState(emptyContact);
   const [notes, setNotes] = useState(noteEntries);
+  const [contactAnalytics, setContactAnalytics] = useState(contactAnalyticsEntries);
   const [showExtraFields, setShowExtraFields] = useState(false);
   const fields = [
     { name: "name", label: "Имя", type: "text", required: true },
@@ -315,7 +322,19 @@ function NotesPage() {
 
   const addContact = (event) => {
     event.preventDefault();
-    setNotes((currentNotes) => [{ ...contactForm, id: Date.now() }, ...currentNotes]);
+    const today = new Date();
+    const addedAt = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+    const newContact = {
+      ...contactForm,
+      id: Date.now(),
+      addedAt,
+      managerId: 1,
+      becamePotentialClient: false,
+      proposalIssued: false,
+      proposalAmount: 0
+    };
+    setNotes((currentNotes) => [newContact, ...currentNotes]);
+    setContactAnalytics((currentEntries) => [newContact, ...currentEntries]);
     setContactForm(emptyContact);
     setShowExtraFields(false);
   };
@@ -404,13 +423,12 @@ function NotesPage() {
       </div>
       <div
         id="notes-analytics-panel"
-        className="panel crm-tab-panel"
+        className="crm-tab-panel"
         role="tabpanel"
         aria-labelledby="notes-analytics-tab"
         hidden={activeNotesTab !== "analytics"}
       >
-        <div className="panel-title">Аналитика по контактам</div>
-        <div className="text-secondary">Раздел пока не заполнен.</div>
+        <ContactAnalytics entries={contactAnalytics} />
       </div>
     </section>
   );
@@ -448,6 +466,152 @@ function NotesContactTable({ title, entries }) {
         </div>
       </div>
     </section>
+  );
+}
+
+function ContactAnalytics({ entries }) {
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  const filteredContacts = entries
+    .filter((contact) => (
+      (!startDate || contact.addedAt >= startDate) &&
+      (!endDate || contact.addedAt <= endDate)
+    ))
+    .sort((first, second) => second.addedAt.localeCompare(first.addedAt));
+  const managerSummary = new Map();
+
+  filteredContacts.forEach((contact) => {
+    const summary = managerSummary.get(contact.managerId) || {
+      managerId: contact.managerId,
+      added: 0,
+      potential: 0,
+      proposals: 0,
+      proposalAmount: 0
+    };
+    summary.added += 1;
+    if (contact.becamePotentialClient) summary.potential += 1;
+    if (contact.proposalIssued) {
+      summary.proposals += 1;
+      summary.proposalAmount += contact.proposalAmount || 0;
+    }
+    managerSummary.set(contact.managerId, summary);
+  });
+
+  const summaryRows = [...managerSummary.values()].sort((first, second) => (
+    userName(first.managerId).localeCompare(userName(second.managerId), "ru")
+  ));
+  const summaryTotals = summaryRows.reduce((totals, summary) => ({
+    added: totals.added + summary.added,
+    potential: totals.potential + summary.potential,
+    proposals: totals.proposals + summary.proposals,
+    proposalAmount: totals.proposalAmount + summary.proposalAmount
+  }), { added: 0, potential: 0, proposals: 0, proposalAmount: 0 });
+  const formatProposalAmount = (amount) => new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    maximumFractionDigits: 0
+  }).format(amount);
+
+  return (
+    <>
+      <div className="toolbar row g-3 align-items-end">
+        <div className="col-12 col-sm-6 col-lg-3">
+          <label className="contact-analytics-date-field" htmlFor="contact-analytics-start-date">
+            <span>Начало периода</span>
+            <input
+              className="form-control"
+              id="contact-analytics-start-date"
+              type="date"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(event) => setStartDate(event.target.value)}
+            />
+          </label>
+        </div>
+        <div className="col-12 col-sm-6 col-lg-3">
+          <label className="contact-analytics-date-field" htmlFor="contact-analytics-end-date">
+            <span>Конец периода</span>
+            <input
+              className="form-control"
+              id="contact-analytics-end-date"
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(event) => setEndDate(event.target.value)}
+            />
+          </label>
+        </div>
+      </div>
+
+      <section className="contact-analytics-summary">
+        <h3>Итоги за период</h3>
+        <div className="panel notes-table-panel">
+          <div className="table-responsive">
+            <table className="table align-middle mb-0 contact-analytics-summary-table">
+              <thead>
+                <tr>
+                  <th scope="col">Менеджер</th>
+                  <th scope="col">Добавлено контактов в намётки</th>
+                  <th scope="col">Перешло в потенциальные клиенты</th>
+                  <th scope="col">Кол-во клиентов с выставленными КП</th>
+                  <th scope="col">Сумма выставленных КП</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summaryRows.map((summary) => (
+                  <tr key={summary.managerId}>
+                    <td>{userName(summary.managerId)}</td>
+                    <td>{summary.added}</td>
+                    <td>{summary.potential}</td>
+                    <td>{summary.proposals}</td>
+                    <td>{formatProposalAmount(summary.proposalAmount)}</td>
+                  </tr>
+                ))}
+                <tr className="fw-semibold table-light">
+                  <td>Итого</td>
+                  <td>{summaryTotals.added}</td>
+                  <td>{summaryTotals.potential}</td>
+                  <td>{summaryTotals.proposals}</td>
+                  <td>{formatProposalAmount(summaryTotals.proposalAmount)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div className="panel notes-table-panel">
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 contact-analytics-table">
+            <thead>
+              <tr>
+                <th scope="col">Имя контакта</th>
+                <th scope="col">Должность</th>
+                <th scope="col">Дата добавления</th>
+                <th scope="col">Менеджер который добавил</th>
+                <th scope="col">Перешел в потенциальные клиенты</th>
+                <th scope="col">Выставлено КП</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredContacts.length ? filteredContacts.map((contact) => (
+                <tr key={contact.id}>
+                  <td className="fw-semibold">{contact.name}</td>
+                  <td>{contact.position || "—"}</td>
+                  <td>{contact.addedAt.split("-").reverse().join(".")}</td>
+                  <td>{userName(contact.managerId)}</td>
+                  <td>{contact.becamePotentialClient ? "Да" : "Нет"}</td>
+                  <td>{contact.proposalIssued ? "Да" : "Нет"}</td>
+                </tr>
+              )) : (
+                <tr><td className="notes-table-empty" colSpan={6}>За выбранный период контактов нет</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -502,17 +666,22 @@ function CommercialProposalsPage() {
       </div>
       <div
         id="commercial-proposals-analytics-panel"
-        className="panel crm-tab-panel"
+        className="crm-tab-panel"
         role="tabpanel"
         aria-labelledby="commercial-proposals-analytics-tab"
         hidden={activeTab !== "analytics"}
       >
-        <div className="panel-title">Аналитика по КП</div>
-        <div className="text-secondary">Раздел пока не заполнен.</div>
+        <CommercialProposalAnalytics entries={commercialProposalAnalyticsEntries} />
       </div>
     </section>
   );
 }
+
+const commercialProposalAnalyticsEntries = [
+  ...commercialProposalsInProgress.map((proposal) => ({ ...proposal, status: "В работе" })),
+  ...commercialProposalsWithContracts.map((proposal) => ({ ...proposal, status: "Договор" })),
+  ...commercialProposalArchive.map((proposal) => ({ ...proposal, status: "Архив" }))
+];
 
 function CommercialProposalList({ title, entries }) {
   return (
@@ -549,6 +718,158 @@ function CommercialProposalList({ title, entries }) {
         </div>
       </div>
     </section>
+  );
+}
+
+function CommercialProposalAnalytics({ entries }) {
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const toIsoDate = (date) => date.split(".").reverse().join("-");
+  const getAmount = (proposal) => Number(proposal.amount.replace(/\D/g, "")) || 0;
+  const formatAmount = (amount) => new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    maximumFractionDigits: 0
+  }).format(amount);
+
+  const filteredProposals = entries
+    .filter((proposal) => {
+      const createdAt = toIsoDate(proposal.createdAt);
+      return (!startDate || createdAt >= startDate) && (!endDate || createdAt <= endDate);
+    })
+    .sort((first, second) => toIsoDate(second.createdAt).localeCompare(toIsoDate(first.createdAt)));
+
+  const managerSummary = new Map();
+  filteredProposals.forEach((proposal) => {
+    const summary = managerSummary.get(proposal.managerId) || {
+      managerId: proposal.managerId,
+      created: 0,
+      amount: 0,
+      contracts: 0
+    };
+    summary.created += 1;
+    summary.amount += getAmount(proposal);
+    if (proposal.status === "Договор") summary.contracts += 1;
+    managerSummary.set(proposal.managerId, summary);
+  });
+
+  const summaryRows = [...managerSummary.values()].sort((first, second) => (
+    userName(first.managerId).localeCompare(userName(second.managerId), "ru")
+  ));
+  const totals = summaryRows.reduce((result, summary) => ({
+    created: result.created + summary.created,
+    amount: result.amount + summary.amount,
+    contracts: result.contracts + summary.contracts
+  }), { created: 0, amount: 0, contracts: 0 });
+  const conversionRate = (contracts, created) => (
+    created ? `${((contracts / created) * 100).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}%` : "0%"
+  );
+
+  return (
+    <>
+      <div className="toolbar row g-3 align-items-end">
+        <div className="col-12 col-sm-6 col-lg-3">
+          <label className="contact-analytics-date-field" htmlFor="proposal-analytics-start-date">
+            <span>Начало периода</span>
+            <input
+              className="form-control"
+              id="proposal-analytics-start-date"
+              type="date"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(event) => setStartDate(event.target.value)}
+            />
+          </label>
+        </div>
+        <div className="col-12 col-sm-6 col-lg-3">
+          <label className="contact-analytics-date-field" htmlFor="proposal-analytics-end-date">
+            <span>Конец периода</span>
+            <input
+              className="form-control"
+              id="proposal-analytics-end-date"
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(event) => setEndDate(event.target.value)}
+            />
+          </label>
+        </div>
+      </div>
+
+      <section className="contact-analytics-summary">
+        <h3>Итоги за период</h3>
+        <div className="panel notes-table-panel">
+          <div className="table-responsive">
+            <table className="table align-middle mb-0 contact-analytics-summary-table">
+              <thead>
+                <tr>
+                  <th scope="col">Менеджер</th>
+                  <th scope="col">Создано КП</th>
+                  <th scope="col">Общая сумма КП</th>
+                  <th scope="col">Перешло в договор</th>
+                  <th scope="col">Конверсия КП в договор</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summaryRows.map((summary) => (
+                  <tr key={summary.managerId}>
+                    <td>{userName(summary.managerId)}</td>
+                    <td>{summary.created}</td>
+                    <td>{formatAmount(summary.amount)}</td>
+                    <td>{summary.contracts}</td>
+                    <td>{conversionRate(summary.contracts, summary.created)}</td>
+                  </tr>
+                ))}
+                <tr className="fw-semibold table-light">
+                  <td>Итого</td>
+                  <td>{totals.created}</td>
+                  <td>{formatAmount(totals.amount)}</td>
+                  <td>{totals.contracts}</td>
+                  <td>{conversionRate(totals.contracts, totals.created)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div className="panel notes-table-panel">
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 commercial-proposal-analytics-table">
+            <thead>
+              <tr>
+                <th scope="col">Id</th>
+                <th scope="col">№ КП</th>
+                <th scope="col">Наименование</th>
+                <th scope="col">Организация</th>
+                <th scope="col">Дата создания</th>
+                <th scope="col">Менеджер</th>
+                <th scope="col">Сумма</th>
+                <th scope="col">Статус</th>
+                <th scope="col">№ договора</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredProposals.length ? filteredProposals.map((proposal) => (
+                <tr key={proposal.id}>
+                  <td>{proposal.id}</td>
+                  <td>{proposal.number}</td>
+                  <td className="fw-semibold">{proposal.title}</td>
+                  <td>{proposal.organization}</td>
+                  <td>{proposal.createdAt}</td>
+                  <td>{userName(proposal.managerId)}</td>
+                  <td>{proposal.amount}</td>
+                  <td><span className={`badge ${statusClass(proposal.status)}`}>{proposal.status}</span></td>
+                  <td>{proposal.contract === "—" ? "—" : proposal.contract}</td>
+                </tr>
+              )) : (
+                <tr><td className="notes-table-empty" colSpan={9}>За выбранный период КП нет</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -815,6 +1136,11 @@ function ClientsPage() {
   const [contactRecords, setContactRecords] = useState(contacts);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [contactInModal, setContactInModal] = useState(null);
+  const [organizationModal, setOrganizationModal] = useState(null);
+  const [organizationCommentRecords, setOrganizationCommentRecords] = useState(() => (
+    Object.fromEntries(organizations.map((organization) => [organization.id, organization.comments || []]))
+  ));
+  const [organizationFileRecords, setOrganizationFileRecords] = useState(clientFiles);
   const [organizationQuery, setOrganizationQuery] = useState({ name: "", channels: "" });
   const [appliedOrganizationQuery, setAppliedOrganizationQuery] = useState({ name: "", channels: "" });
   const [contactQuery, setContactQuery] = useState({ name: "", phone: "" });
@@ -849,6 +1175,32 @@ function ClientsPage() {
       addOrganizationContact(contactData);
     }
     setIsContactModalOpen(false);
+  };
+
+  const saveOrganizationComment = (text) => {
+    if (!selectedOrganization) return;
+    setOrganizationCommentRecords((current) => ({
+      ...current,
+      [selectedOrganization.id]: [
+        { id: Date.now(), date: new Date().toLocaleDateString("ru-RU"), text, authorId: 1 },
+        ...(current[selectedOrganization.id] || [])
+      ]
+    }));
+    setOrganizationModal(null);
+  };
+
+  const saveOrganizationFile = ({ fileName, comment }) => {
+    if (!selectedOrganization) return;
+    setOrganizationFileRecords((current) => [{
+      id: Date.now(),
+      organizationId: selectedOrganization.id,
+      contactId: null,
+      title: fileName,
+      comment,
+      uploadedById: 1,
+      uploadedAt: new Date().toLocaleString("ru-RU")
+    }, ...current]);
+    setOrganizationModal(null);
   };
 
   useEffect(() => {
@@ -943,7 +1295,11 @@ function ClientsPage() {
             key={selectedOrganization.id}
             organization={selectedOrganization}
             contacts={contactRecords}
+            comments={organizationCommentRecords[selectedOrganization.id] || []}
+            files={organizationFileRecords.filter((file) => file.organizationId === selectedOrganization.id)}
             onAddContact={() => openContactModal()}
+            onAddComment={() => setOrganizationModal("comment")}
+            onUploadFile={() => setOrganizationModal("file")}
             onOpenContact={openContactModal}
             onBack={() => navigateToOrganization(null)}
           />
@@ -1124,14 +1480,28 @@ function ClientsPage() {
           onSave={saveContact}
         />
       )}
+      {organizationModal && (
+        <OrganizationActionModal
+          key={organizationModal}
+          type={organizationModal}
+          onClose={() => setOrganizationModal(null)}
+          onSave={organizationModal === "comment" ? saveOrganizationComment : saveOrganizationFile}
+        />
+      )}
     </section>
   );
 }
 
-function OrganizationCard({ organization, contacts: allContacts, onAddContact, onOpenContact, onBack }) {
+function OrganizationCard({ organization, contacts: allContacts, comments, files, onAddContact, onAddComment, onUploadFile, onOpenContact, onBack }) {
   const [organizationType, setOrganizationType] = useState(organization.organizationType || "");
   const [customerPriority, setCustomerPriority] = useState(organization.customerPriority || "Низкий");
   const organizationContacts = allContacts.filter((contact) => contact.organizationId === organization.id);
+  const organizationContactIds = new Set(organizationContacts.map((contact) => contact.id));
+  const organizationTasks = tasks.filter((task) => (
+    (task.relationType === "Организация" && task.relationId === organization.id)
+    || (task.relationType === "Контакт" && organizationContactIds.has(task.relationId))
+  ));
+  const organizationObjects = constructionObjects.filter((site) => site.organizationId === organization.id);
   const priorityClass = {
     Высокий: "priority-high",
     Средний: "priority-medium",
@@ -1194,36 +1564,37 @@ function OrganizationCard({ organization, contacts: allContacts, onAddContact, o
             </select>
           </label>
         </div>
-      </section>
-
-      <section className="panel organization-card-section" aria-labelledby="organization-contracts-heading">
-        <h3 className="panel-title" id="organization-contracts-heading">Предыдущие договора</h3>
-        <div className="table-responsive">
-          <table className="table align-middle mb-0 organization-contracts-table">
+        <h4 className="organization-subsection-title">Строительные объекты</h4>
+        <div className="organization-construction-list table-responsive">
+          <table className="table align-middle mb-0 organization-construction-table">
             <thead>
               <tr>
-                <th scope="col">Номер договора</th>
-                <th scope="col">Дата договора</th>
+                <th scope="col">Наименование</th>
+                <th scope="col">Статус</th>
               </tr>
             </thead>
             <tbody>
-              {organization.previousContracts?.length ? organization.previousContracts.map((contract) => (
-                <tr key={contract.id}>
-                  <td>{contract.number}</td>
-                  <td>{contract.date}</td>
+              {organizationObjects.length ? organizationObjects.map((site) => (
+                <tr key={site.id}>
+                  <td>{site.name}</td>
+                  <td><span className={`badge ${statusClass(site.status)}`}>{site.status}</span></td>
                 </tr>
               )) : (
-                <tr><td className="text-secondary" colSpan="2">Предыдущих договоров нет</td></tr>
+                <tr><td className="text-secondary" colSpan="2">Строительных объектов пока нет</td></tr>
               )}
             </tbody>
           </table>
         </div>
       </section>
 
-      <section className="panel organization-card-section" aria-labelledby="organization-comments-heading">
-        <h3 className="panel-title" id="organization-comments-heading">Комментарии</h3>
-        <div className="table-responsive">
-          <table className="table align-middle mb-0 organization-comments-table">
+      <div className="organization-related-grid">
+        <section className="panel organization-card-section" aria-labelledby="organization-comments-heading">
+          <div className="organization-section-heading">
+            <h3 className="panel-title" id="organization-comments-heading">Комментарии</h3>
+            <button className="btn btn-primary btn-sm" type="button" onClick={onAddComment}>Добавить комментарий</button>
+          </div>
+          <div className="table-responsive">
+            <table className="table align-middle mb-0 organization-comments-table">
             <thead>
               <tr>
                 <th scope="col">Дата</th>
@@ -1232,7 +1603,7 @@ function OrganizationCard({ organization, contacts: allContacts, onAddContact, o
               </tr>
             </thead>
             <tbody>
-              {organization.comments?.length ? organization.comments.map((comment) => (
+              {comments.length ? comments.map((comment) => (
                 <tr key={comment.id}>
                   <td>{comment.date}</td>
                   <td>{comment.text}</td>
@@ -1241,6 +1612,54 @@ function OrganizationCard({ organization, contacts: allContacts, onAddContact, o
               )) : (
                 <tr><td className="text-secondary" colSpan="3">Комментариев пока нет</td></tr>
               )}
+            </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="panel organization-card-section" aria-labelledby="organization-tasks-heading">
+          <h3 className="panel-title" id="organization-tasks-heading">Связанные задачи</h3>
+          <div className="table-responsive">
+            <table className="table align-middle mb-0 organization-tasks-table">
+              <thead><tr><th scope="col">Задача</th><th scope="col">Статус</th><th scope="col">Ответственный</th></tr></thead>
+              <tbody>
+                {organizationTasks.length ? organizationTasks.map((task) => (
+                  <tr key={task.id}><td>{task.title}</td><td><span className={`badge ${statusClass(task.status)}`}>{task.status}</span></td><td>{userName(task.assigneeId)}</td></tr>
+                )) : <tr><td className="text-secondary" colSpan="3">Связанных задач пока нет</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section className="panel organization-card-section" aria-labelledby="organization-files-heading">
+        <div className="organization-section-heading">
+          <h3 className="panel-title" id="organization-files-heading">Файлы</h3>
+          <button className="btn btn-primary btn-sm" type="button" onClick={onUploadFile}>Загрузить файл</button>
+        </div>
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 organization-files-table">
+            <thead><tr><th>Имя файла</th><th>Загрузил</th><th>Дата</th><th>Комментарий</th></tr></thead>
+            <tbody>
+              {files.length ? files.map((file) => (
+                <tr key={file.id}>
+                  <td className="fw-semibold">{file.title}</td><td>{userName(file.uploadedById)}</td><td>{file.uploadedAt}</td><td>{file.comment || "—"}</td>
+                </tr>
+              )) : <tr><td className="text-secondary" colSpan="4">Файлов пока нет</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel organization-card-section" aria-labelledby="organization-contracts-heading">
+        <h3 className="panel-title" id="organization-contracts-heading">Договора</h3>
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 organization-contracts-table">
+            <thead><tr><th scope="col">Номер договора</th><th scope="col">Дата договора</th><th scope="col">Статус</th></tr></thead>
+            <tbody>
+              {organization.previousContracts?.length ? organization.previousContracts.map((contract) => (
+                <tr key={contract.id}><td>{contract.number}</td><td>{contract.date}</td><td><span className={`badge ${statusClass(contract.status)}`}>{contract.status}</span></td></tr>
+              )) : <tr><td className="text-secondary" colSpan="3">Договоров пока нет</td></tr>}
             </tbody>
           </table>
         </div>
@@ -1294,6 +1713,70 @@ function OrganizationCard({ organization, contacts: allContacts, onAddContact, o
         </div>
       </section>
 
+    </div>
+  );
+}
+
+function OrganizationActionModal({ type, onClose, onSave }) {
+  const [text, setText] = useState("");
+  const [comment, setComment] = useState("");
+  const [file, setFile] = useState(null);
+  const modalRef = useRef(null);
+  const isComment = type === "comment";
+
+  useEffect(() => {
+    modalRef.current?.querySelector("textarea, input")?.focus();
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div className="contact-modal-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section className="contact-modal organization-action-modal" ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="organization-action-heading">
+        <header className="contact-modal-header">
+          <h2 id="organization-action-heading">{isComment ? "Добавить комментарий" : "Загрузить файл"}</h2>
+          <button className="contact-modal-close" type="button" aria-label="Закрыть" onClick={onClose}>×</button>
+        </header>
+        <form className="organization-action-form" onSubmit={(event) => {
+          event.preventDefault();
+          if (isComment) onSave(text.trim());
+          else if (file) onSave({ fileName: file.name, comment: comment.trim() });
+        }}>
+          <div className="organization-action-fields">
+            {isComment ? (
+              <label className="organization-field">
+                <span>Текст комментария</span>
+                <textarea className="form-control" rows="5" autoFocus required value={text} onChange={(event) => setText(event.target.value)} />
+              </label>
+            ) : (
+              <>
+                <label className="organization-field">
+                  <span>Файл</span>
+                  <input className="form-control" type="file" required onChange={(event) => setFile(event.target.files?.[0] || null)} />
+                </label>
+                <label className="organization-field">
+                  <span>Комментарий</span>
+                  <textarea className="form-control" rows="4" value={comment} onChange={(event) => setComment(event.target.value)} />
+                </label>
+              </>
+            )}
+          </div>
+          <footer className="contact-modal-actions">
+            <button className="btn btn-outline-secondary" type="button" onClick={onClose}>Отмена</button>
+            <button className="btn btn-primary" type="submit">{isComment ? "Добавить" : "Загрузить"}</button>
+          </footer>
+        </form>
+      </section>
     </div>
   );
 }

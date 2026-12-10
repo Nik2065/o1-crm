@@ -51,8 +51,8 @@ export const organizations = [
     managerId: 2,
     comment: "Интересуются внедрением CRM для отдела продаж.",
     previousContracts: [
-      { id: 501, number: "ДОГ-24/015", date: "15.03.2024" },
-      { id: 502, number: "ДОГ-25/008", date: "02.06.2025" }
+      { id: 501, number: "ДОГ-24/015", date: "15.03.2024", status: "Завершен" },
+      { id: 502, number: "ДОГ-25/008", date: "02.06.2025", status: "Действует" }
     ],
     comments: [
       { id: 601, date: "16.11.2026", text: "Интересуются внедрением CRM для отдела продаж.", authorId: 2 },
@@ -76,7 +76,7 @@ export const organizations = [
     managerId: 1,
     comment: "Договор на сопровождение до конца года.",
     previousContracts: [
-      { id: 503, number: "СТ-2025/10", date: "01.10.2025" }
+      { id: 503, number: "СТ-2025/10", date: "01.10.2025", status: "Расторгнут" }
     ],
     comments: [
       { id: 603, date: "13.11.2026", text: "Договор на сопровождение до конца года.", authorId: 1 }
@@ -222,6 +222,7 @@ export const tasks = [
 export const constructionObjects = [
   {
     id: 1,
+    organizationId: 102,
     name: "Жилой комплекс «Северный парк»",
     status: "Планируется",
     designContractors: "ООО «АрхПроект», ООО «ГрадСервис»",
@@ -229,6 +230,7 @@ export const constructionObjects = [
   },
   {
     id: 2,
+    organizationId: 101,
     name: "Бизнес-центр «Волга»",
     status: "Строится",
     designContractors: "ООО «ГрадПроект», ООО «ПроектПлюс», ООО «ИнжПроект»",
@@ -236,6 +238,7 @@ export const constructionObjects = [
   },
   {
     id: 3,
+    organizationId: 103,
     name: "Школа № 24",
     status: "Строительство завершено",
     designContractors: "ООО «ПрофПроект», ООО «ШколаПроект»",
@@ -396,6 +399,7 @@ export const commercialProposalsInProgress = [
     title: "Проект освещения в Ульяновске",
     organization: "ООО Ромашка",
     createdAt: "24.11.2026",
+    managerId: 2,
     amount: "1 450 000 ₽",
     contract: "—"
   },
@@ -405,6 +409,7 @@ export const commercialProposalsInProgress = [
     title: "Модернизация системы вентиляции",
     organization: "ООО Вектор",
     createdAt: "27.11.2026",
+    managerId: 3,
     amount: "2 180 000 ₽",
     contract: "—"
   }
@@ -417,6 +422,7 @@ export const commercialProposalsWithContracts = [
     title: "Проектирование производственного корпуса",
     organization: "ООО Технопарк",
     createdAt: "15.11.2026",
+    managerId: 2,
     amount: "3 750 000 ₽",
     contract: "36-26 Комплекс проектных услуг"
   },
@@ -426,6 +432,7 @@ export const commercialProposalsWithContracts = [
     title: "Обследование инженерных сетей",
     organization: "ГК Маяк",
     createdAt: "16.11.2026",
+    managerId: 3,
     amount: "980 000 ₽",
     contract: "37-26 Техническое обследование"
   },
@@ -435,6 +442,7 @@ export const commercialProposalsWithContracts = [
     title: "Проект благоустройства территории",
     organization: "ООО Городские решения",
     createdAt: "20.11.2026",
+    managerId: 4,
     amount: "2 640 000 ₽",
     contract: "38-26 Проектные работы"
   }
@@ -447,6 +455,7 @@ export const commercialProposalArchive = [
     title: "Реконструкция торгового центра",
     organization: "ООО Стандарт",
     createdAt: "08.10.2026",
+    managerId: 2,
     amount: "4 300 000 ₽",
     contract: "—"
   },
@@ -456,6 +465,7 @@ export const commercialProposalArchive = [
     title: "Проектирование складского комплекса",
     organization: "АО РегионСнаб",
     createdAt: "12.10.2026",
+    managerId: 3,
     amount: "3 100 000 ₽",
     contract: "—"
   },
@@ -465,6 +475,7 @@ export const commercialProposalArchive = [
     title: "Проект внутренней отделки офиса",
     organization: "ООО Новый формат",
     createdAt: "16.10.2026",
+    managerId: 4,
     amount: "1 280 000 ₽",
     contract: "—"
   },
@@ -474,6 +485,7 @@ export const commercialProposalArchive = [
     title: "Проект системы пожарной безопасности",
     organization: "АО ВолгаСтрой",
     createdAt: "21.10.2026",
+    managerId: 2,
     amount: "860 000 ₽",
     contract: "—"
   },
@@ -483,6 +495,7 @@ export const commercialProposalArchive = [
     title: "Авторский надзор бизнес-центра",
     organization: "ООО Альфа Девелопмент",
     createdAt: "28.10.2026",
+    managerId: 3,
     amount: "720 000 ₽",
     contract: "—"
   },
@@ -492,6 +505,7 @@ export const commercialProposalArchive = [
     title: "Проект наружного освещения",
     organization: "ООО ПрофСтрой",
     createdAt: "02.11.2026",
+    managerId: 4,
     amount: "1 090 000 ₽",
     contract: "—"
   },
@@ -501,6 +515,7 @@ export const commercialProposalArchive = [
     title: "Проект реконструкции офисного здания",
     organization: "ООО Монолит",
     createdAt: "05.11.2026",
+    managerId: 2,
     amount: "2 950 000 ₽",
     contract: "—"
   },
@@ -510,6 +525,7 @@ export const commercialProposalArchive = [
     title: "Проект модернизации фасада",
     organization: "ООО Перспектива",
     createdAt: "09.11.2026",
+    managerId: 3,
     amount: "1 870 000 ₽",
     contract: "—"
   },
@@ -519,7 +535,111 @@ export const commercialProposalArchive = [
     title: "Рабочая документация жилого комплекса",
     organization: "ООО Северный квартал",
     createdAt: "12.11.2026",
+    managerId: 4,
     amount: "5 200 000 ₽",
     contract: "—"
+  }
+];
+
+export const contactAnalyticsEntries = [
+  {
+    id: 901,
+    name: "Андрей Беляев",
+    position: "Генеральный директор",
+    addedAt: "2026-11-24",
+    managerId: 2,
+    becamePotentialClient: false,
+    proposalIssued: false,
+    proposalAmount: 0
+  },
+  {
+    id: 902,
+    name: "Мария Смирнова",
+    position: "Руководитель проектов",
+    addedAt: "2026-11-25",
+    managerId: 1,
+    becamePotentialClient: true,
+    proposalIssued: false,
+    proposalAmount: 0
+  },
+  {
+    id: 903,
+    name: "Денис Волков",
+    position: "Технический директор",
+    addedAt: "2026-11-26",
+    managerId: 2,
+    becamePotentialClient: true,
+    proposalIssued: true,
+    proposalAmount: 1250000
+  },
+  {
+    id: 904,
+    name: "Елена Захарова",
+    position: "Специалист по закупкам",
+    addedAt: "2026-11-27",
+    managerId: 1,
+    becamePotentialClient: false,
+    proposalIssued: true,
+    proposalAmount: 480000
+  },
+  {
+    id: 905,
+    name: "Сергей Фомин",
+    position: "Коммерческий директор",
+    addedAt: "2026-11-28",
+    managerId: 3,
+    becamePotentialClient: true,
+    proposalIssued: true,
+    proposalAmount: 2200000
+  },
+  {
+    id: 906,
+    name: "Ольга Миронова",
+    position: "Руководитель отдела развития",
+    addedAt: "2026-12-01",
+    managerId: 2,
+    becamePotentialClient: false,
+    proposalIssued: false,
+    proposalAmount: 0
+  },
+  {
+    id: 907,
+    name: "Павел Громов",
+    position: "Главный инженер",
+    addedAt: "2026-12-02",
+    managerId: 1,
+    becamePotentialClient: true,
+    proposalIssued: false,
+    proposalAmount: 0
+  },
+  {
+    id: 908,
+    name: "Ирина Козлова",
+    position: "Менеджер по развитию",
+    addedAt: "2026-10-03",
+    managerId: 1,
+    becamePotentialClient: false,
+    proposalIssued: false,
+    proposalAmount: 0
+  },
+  {
+    id: 909,
+    name: "Михаил Егоров",
+    position: "Руководитель строительства",
+    addedAt: "2026-10-20",
+    managerId: 2,
+    becamePotentialClient: true,
+    proposalIssued: true,
+    proposalAmount: 900000
+  },
+  {
+    id: 910,
+    name: "Татьяна Лебедева",
+    position: "Архитектор",
+    addedAt: "2026-11-03",
+    managerId: 3,
+    becamePotentialClient: false,
+    proposalIssued: true,
+    proposalAmount: 650000
   }
 ];
