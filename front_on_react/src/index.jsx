@@ -270,6 +270,7 @@ function App() {
   const [activeTab, setActiveTab] = useState("notes");
   const [fileRecords, setFileRecords] = useState(clientFiles);
   const [taskRecords, setTaskRecords] = useState(tasks);
+  const [commercialProposalRecords, setCommercialProposalRecords] = useState(commercialProposalsInProgress);
 
   return (
     <div className="app-shell">
@@ -294,8 +295,8 @@ function App() {
         </aside>
 
         <main className="content">
-          {activeTab === "notes" && <NotesPage />}
-          {activeTab === "commercial-proposals" && <CommercialProposalsPage />}
+          {activeTab === "notes" && <NotesPage tasks={taskRecords} />}
+          {activeTab === "commercial-proposals" && <CommercialProposalsPage proposals={commercialProposalRecords} onProposalsChange={setCommercialProposalRecords} />}
           {activeTab === "sales" && <SalesPage />}
           {activeTab === "clients" && <ClientsPage files={fileRecords} onFilesChange={setFileRecords} />}
           {activeTab === "files" && <FilesPage files={fileRecords} />}
@@ -311,7 +312,7 @@ function App() {
   );
 }
 
-function NotesPage() {
+function NotesPage({ tasks: taskRecords }) {
   const [activeNotesTab, setActiveNotesTab] = useState("notes");
   const emptyContact = { name: "", phone: "", position: "", email: "", whatsapp: "", telegram: "", keyContact: false };
   const [contactForm, setContactForm] = useState(emptyContact);
@@ -484,7 +485,7 @@ function NotesPage() {
         aria-labelledby="notes-analytics-tab"
         hidden={activeNotesTab !== "analytics"}
       >
-        <ContactAnalytics entries={contactAnalytics} />
+        <ContactAnalytics entries={contactAnalytics} tasks={taskRecords} />
       </div>
       {contactInModal && (
         <NotesContactModal
@@ -651,7 +652,7 @@ function NotesContactModal({ contact, onClose, onSave }) {
   );
 }
 
-function ContactAnalytics({ entries }) {
+function ContactAnalytics({ entries, tasks: taskRecords }) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
@@ -662,6 +663,10 @@ function ContactAnalytics({ entries }) {
     ))
     .sort((first, second) => second.addedAt.localeCompare(first.addedAt));
   const managerSummary = new Map();
+  const toIsoDate = (date) => {
+    if (!date) return "";
+    return date.includes("-") ? date.slice(0, 10) : date.split(".").reverse().join("-");
+  };
 
   filteredContacts.forEach((contact) => {
     const summary = managerSummary.get(contact.managerId) || {
@@ -669,7 +674,9 @@ function ContactAnalytics({ entries }) {
       added: 0,
       potential: 0,
       proposals: 0,
-      proposalAmount: 0
+      proposalAmount: 0,
+      completedCalls: 0,
+      completedMeetings: 0
     };
     summary.added += 1;
     if (contact.becamePotentialClient) summary.potential += 1;
@@ -680,6 +687,28 @@ function ContactAnalytics({ entries }) {
     managerSummary.set(contact.managerId, summary);
   });
 
+  const completedInteractionTasks = taskRecords.filter((task) => {
+    if (!["Завершена", "Выполнена"].includes(task.status) || !["Звонок", "Встреча"].includes(task.type)) return false;
+    const completedDate = toIsoDate(task.completedAt || task.createdAt);
+    return (!startDate || completedDate >= startDate) && (!endDate || completedDate <= endDate);
+  });
+
+  completedInteractionTasks.forEach((task) => {
+    const managerId = task.assigneeId;
+    const summary = managerSummary.get(managerId) || {
+      managerId,
+      added: 0,
+      potential: 0,
+      proposals: 0,
+      proposalAmount: 0,
+      completedCalls: 0,
+      completedMeetings: 0
+    };
+    if (task.type === "Звонок") summary.completedCalls += 1;
+    if (task.type === "Встреча") summary.completedMeetings += 1;
+    managerSummary.set(managerId, summary);
+  });
+
   const summaryRows = [...managerSummary.values()].sort((first, second) => (
     userName(first.managerId).localeCompare(userName(second.managerId), "ru")
   ));
@@ -687,8 +716,10 @@ function ContactAnalytics({ entries }) {
     added: totals.added + summary.added,
     potential: totals.potential + summary.potential,
     proposals: totals.proposals + summary.proposals,
-    proposalAmount: totals.proposalAmount + summary.proposalAmount
-  }), { added: 0, potential: 0, proposals: 0, proposalAmount: 0 });
+    proposalAmount: totals.proposalAmount + summary.proposalAmount,
+    completedCalls: totals.completedCalls + summary.completedCalls,
+    completedMeetings: totals.completedMeetings + summary.completedMeetings
+  }), { added: 0, potential: 0, proposals: 0, proposalAmount: 0, completedCalls: 0, completedMeetings: 0 });
   const formatProposalAmount = (amount) => new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: "RUB",
@@ -735,6 +766,8 @@ function ContactAnalytics({ entries }) {
                 <tr>
                   <th scope="col">Менеджер</th>
                   <th scope="col">Добавлено контактов в намётки</th>
+                  <th scope="col">Выполнено задач (звонок)</th>
+                  <th scope="col">Выполнено задач (встреча)</th>
                   <th scope="col">Перешло в потенциальные клиенты</th>
                   <th scope="col">Кол-во клиентов с выставленными КП</th>
                   <th scope="col">Сумма выставленных КП</th>
@@ -745,6 +778,8 @@ function ContactAnalytics({ entries }) {
                   <tr key={summary.managerId}>
                     <td>{userName(summary.managerId)}</td>
                     <td>{summary.added}</td>
+                    <td>{summary.completedCalls}</td>
+                    <td>{summary.completedMeetings}</td>
                     <td>{summary.potential}</td>
                     <td>{summary.proposals}</td>
                     <td>{formatProposalAmount(summary.proposalAmount)}</td>
@@ -753,6 +788,8 @@ function ContactAnalytics({ entries }) {
                 <tr className="fw-semibold table-light">
                   <td>Итого</td>
                   <td>{summaryTotals.added}</td>
+                  <td>{summaryTotals.completedCalls}</td>
+                  <td>{summaryTotals.completedMeetings}</td>
                   <td>{summaryTotals.potential}</td>
                   <td>{summaryTotals.proposals}</td>
                   <td>{formatProposalAmount(summaryTotals.proposalAmount)}</td>
@@ -797,8 +834,33 @@ function ContactAnalytics({ entries }) {
   );
 }
 
-function CommercialProposalsPage() {
+function CommercialProposalsPage({ proposals, onProposalsChange }) {
   const [activeTab, setActiveTab] = useState("proposals");
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [proposalInModal, setProposalInModal] = useState(null);
+  const analyticsEntries = [
+    ...proposals.map((proposal) => ({ ...proposal, status: "В работе" })),
+    ...commercialProposalsWithContracts.map((proposal) => ({ ...proposal, status: "Договор" })),
+    ...commercialProposalArchive.map((proposal) => ({ ...proposal, status: "Архив" }))
+  ];
+
+  const saveProposal = (proposalData) => {
+    const amount = Number(proposalData.amount);
+    onProposalsChange((current) => [{
+      id: Math.max(0, ...current.map((proposal) => proposal.id), ...commercialProposalsWithContracts.map((proposal) => proposal.id), ...commercialProposalArchive.map((proposal) => proposal.id)) + 1,
+      number: proposalData.number.trim(),
+      title: proposalData.title.trim(),
+      organization: proposalData.organization.name,
+      organizationId: proposalData.organization.id,
+      createdAt: new Date().toLocaleDateString("ru-RU"),
+      managerId: 1,
+      amount: `${new Intl.NumberFormat("ru-RU").format(amount)} ₽`,
+      contract: "—",
+      fileName: proposalData.file?.name || "",
+      file: proposalData.file || null
+    }, ...current]);
+    setIsCreateModalOpen(false);
+  };
 
   return (
     <section className="page-section">
@@ -806,6 +868,7 @@ function CommercialProposalsPage() {
         <div>
           <h2>Коммерческие предложения</h2>
         </div>
+        <button className="btn btn-primary btn-sm" type="button" onClick={() => setIsCreateModalOpen(true)}>Создать КП</button>
       </div>
 
       <div className="crm-tabs" role="tablist" aria-label="Разделы коммерческих предложений">
@@ -841,9 +904,9 @@ function CommercialProposalsPage() {
         hidden={activeTab !== "proposals"}
       >
         <div className="commercial-proposal-lists">
-          <CommercialProposalList title="КП в работе" entries={commercialProposalsInProgress} />
-          <CommercialProposalList title="КП - Договор" entries={commercialProposalsWithContracts} />
-          <CommercialProposalList title="КП-Архив" entries={commercialProposalArchive} />
+          <CommercialProposalList title="КП в работе" entries={proposals} status="В работе" onOpenProposal={setProposalInModal} />
+          <CommercialProposalList title="КП - Договор" entries={commercialProposalsWithContracts} status="Договор" onOpenProposal={setProposalInModal} />
+          <CommercialProposalList title="КП-Архив" entries={commercialProposalArchive} status="Архив" onOpenProposal={setProposalInModal} />
         </div>
       </div>
       <div
@@ -853,19 +916,22 @@ function CommercialProposalsPage() {
         aria-labelledby="commercial-proposals-analytics-tab"
         hidden={activeTab !== "analytics"}
       >
-        <CommercialProposalAnalytics entries={commercialProposalAnalyticsEntries} />
+        <CommercialProposalAnalytics entries={analyticsEntries} />
       </div>
+      {isCreateModalOpen && (
+        <CommercialProposalModal
+          onClose={() => setIsCreateModalOpen(false)}
+          onSave={saveProposal}
+        />
+      )}
+      {proposalInModal && (
+        <CommercialProposalCardModal proposal={proposalInModal} onClose={() => setProposalInModal(null)} />
+      )}
     </section>
   );
 }
 
-const commercialProposalAnalyticsEntries = [
-  ...commercialProposalsInProgress.map((proposal) => ({ ...proposal, status: "В работе" })),
-  ...commercialProposalsWithContracts.map((proposal) => ({ ...proposal, status: "Договор" })),
-  ...commercialProposalArchive.map((proposal) => ({ ...proposal, status: "Архив" }))
-];
-
-function CommercialProposalList({ title, entries }) {
+function CommercialProposalList({ title, entries, status, onOpenProposal }) {
   return (
     <section className="commercial-proposal-list">
       <h3>{title}</h3>
@@ -881,6 +947,7 @@ function CommercialProposalList({ title, entries }) {
                 <th scope="col">Дата создания</th>
                 <th scope="col">Сумма</th>
                 <th scope="col">Договор</th>
+                <th scope="col">Файл</th>
               </tr>
             </thead>
             <tbody>
@@ -888,11 +955,12 @@ function CommercialProposalList({ title, entries }) {
                 <tr key={proposal.id}>
                   <td>{proposal.id}</td>
                   <td>{proposal.number}</td>
-                  <td className="fw-semibold">{proposal.title}</td>
+                  <td><button className="commercial-proposal-name-link" type="button" onClick={() => onOpenProposal({ ...proposal, status })}>{proposal.title}</button></td>
                   <td>{proposal.organization}</td>
                   <td>{proposal.createdAt}</td>
                   <td>{proposal.amount}</td>
                   <td>{proposal.contract || "—"}</td>
+                  <td>{proposal.fileName || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -900,6 +968,125 @@ function CommercialProposalList({ title, entries }) {
         </div>
       </div>
     </section>
+  );
+}
+
+function CommercialProposalModal({ onClose, onSave }) {
+  const [formData, setFormData] = useState({ number: "", title: "", organizationId: "", file: null, amount: "" });
+  const modalRef = useRef(null);
+
+  useEffect(() => {
+    modalRef.current?.querySelector("input")?.focus();
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, [onClose]);
+
+  const updateField = (field, value) => setFormData((current) => ({ ...current, [field]: value }));
+
+  return (
+    <div className="contact-modal-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section ref={modalRef} className="contact-modal commercial-proposal-modal" role="dialog" aria-modal="true" aria-labelledby="commercial-proposal-modal-heading">
+        <header className="contact-modal-header">
+          <h2 id="commercial-proposal-modal-heading">Создать КП</h2>
+          <button className="contact-modal-close" type="button" aria-label="Закрыть" onClick={onClose}>×</button>
+        </header>
+        <form className="contact-modal-form" onSubmit={(event) => {
+          event.preventDefault();
+          const organization = organizations.find((item) => item.id === Number(formData.organizationId));
+          if (organization) onSave({ ...formData, organization });
+        }}>
+          <div className="commercial-proposal-modal-fields">
+            <label className="organization-field">
+              <span>Номер КП</span>
+              <input className="form-control" required value={formData.number} onChange={(event) => updateField("number", event.target.value)} />
+            </label>
+            <label className="organization-field">
+              <span>Наименование</span>
+              <input className="form-control" required value={formData.title} onChange={(event) => updateField("title", event.target.value)} />
+            </label>
+            <label className="organization-field commercial-proposal-organization-field">
+              <span>Организация</span>
+              <select className="form-select" required value={formData.organizationId} onChange={(event) => updateField("organizationId", event.target.value)}>
+                <option value="">Выберите организацию</option>
+                {organizations.map((organization) => (
+                  <option value={organization.id} key={organization.id}>{organization.name} / {organization.inn}</option>
+                ))}
+              </select>
+            </label>
+            <label className="organization-field">
+              <span>Прикрепить файл</span>
+              <input className="form-control" type="file" onChange={(event) => updateField("file", event.target.files?.[0] || null)} />
+            </label>
+            <label className="organization-field">
+              <span>Сумма, руб.</span>
+              <input className="form-control" type="number" min="0" step="1" required value={formData.amount} onChange={(event) => updateField("amount", event.target.value)} />
+            </label>
+          </div>
+          <footer className="contact-modal-actions">
+            <button className="btn btn-outline-secondary" type="button" onClick={onClose}>Отмена</button>
+            <button className="btn btn-primary" type="submit">Создать КП</button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function CommercialProposalCardModal({ proposal, onClose }) {
+  const modalRef = useRef(null);
+  const organization = organizations.find((item) => item.id === proposal.organizationId);
+
+  useEffect(() => {
+    modalRef.current?.querySelector("button")?.focus();
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div className="contact-modal-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section ref={modalRef} className="contact-modal commercial-proposal-modal" role="dialog" aria-modal="true" aria-labelledby="commercial-proposal-card-heading">
+        <header className="contact-modal-header">
+          <h2 id="commercial-proposal-card-heading">Карточка КП</h2>
+          <button className="contact-modal-close" type="button" aria-label="Закрыть" onClick={onClose}>×</button>
+        </header>
+        <div className="commercial-proposal-detail-content">
+          <h3>{proposal.title}</h3>
+          <dl className="commercial-proposal-detail-grid">
+            <div><dt>Номер КП</dt><dd>{proposal.number}</dd></div>
+            <div><dt>Организация</dt><dd>{proposal.organization}{organization?.inn ? ` / ${organization.inn}` : ""}</dd></div>
+            <div><dt>Сумма</dt><dd>{proposal.amount}</dd></div>
+            <div><dt>Дата создания</dt><dd>{proposal.createdAt}</dd></div>
+            <div><dt>Менеджер</dt><dd>{userName(proposal.managerId)}</dd></div>
+            <div><dt>Статус</dt><dd><span className={`badge ${statusClass(proposal.status)}`}>{proposal.status}</span></dd></div>
+            <div className="commercial-proposal-detail-file"><dt>Прикреплённый файл</dt><dd>{proposal.fileName || "Файл не прикреплён"}</dd></div>
+            {proposal.contract && proposal.contract !== "—" && <div className="commercial-proposal-detail-file"><dt>Договор</dt><dd>{proposal.contract}</dd></div>}
+          </dl>
+        </div>
+        <footer className="contact-modal-actions">
+          <button className="btn btn-primary" type="button" onClick={onClose}>Закрыть</button>
+        </footer>
+      </section>
+    </div>
   );
 }
 
@@ -2967,15 +3154,16 @@ function IndicatorsPage({ tasks: taskRecords }) {
         <div className="quarter-goal-mark" aria-hidden="true">₽</div>
       </section>
 
-      <section className="strategic-goal-card" aria-labelledby="strategic-goal-heading">
+      <section className="strategic-goal-card" aria-labelledby="personal-goal-heading">
         <div className="strategic-goal-heading">
           <span className="strategic-goal-symbol" aria-hidden="true">◎</span>
-          <h3 id="strategic-goal-heading">Стратегическая цель на период:</h3>
+          <h3 id="personal-goal-heading">Личная цель на период</h3>
         </div>
         <ul className="strategic-goal-list">
           <li>Занести не менее 14 ключевых контактов в базу.</li>
           <li>Выставить КП на сумму не менее 8,7 млн. руб.</li>
           <li>Не менее 3х встреч в неделю.</li>
+          <li>Заключить договора на сумму не менее 4,2 млн. руб.</li>
         </ul>
       </section>
 

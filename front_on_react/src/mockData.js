@@ -269,6 +269,66 @@ export const tasks = [
     priority: "Обычный",
     status: "Новая",
     completedAt: ""
+  },
+  {
+    id: 308,
+    title: "Подтвердить требования по проекту",
+    type: "Звонок",
+    description: "Уточнить у контактного лица требования к проекту.",
+    relationType: "Контакт",
+    relationId: 201,
+    assigneeId: 2,
+    authorId: 1,
+    createdAt: "24.11.2026",
+    dueDate: "2026-11-26",
+    priority: "Обычный",
+    status: "Завершена",
+    completedAt: "2026-11-26"
+  },
+  {
+    id: 309,
+    title: "Сообщить о сроках подготовки КП",
+    type: "Звонок",
+    description: "Связаться с заказчиком и сообщить срок отправки предложения.",
+    relationType: "Контакт",
+    relationId: 202,
+    assigneeId: 1,
+    authorId: 2,
+    createdAt: "25.11.2026",
+    dueDate: "2026-11-27",
+    priority: "Обычный",
+    status: "Завершена",
+    completedAt: "2026-11-27"
+  },
+  {
+    id: 310,
+    title: "Встреча по проекту освещения",
+    type: "Встреча",
+    description: "Обсудить этапы и сроки проектирования.",
+    relationType: "Организация",
+    relationId: 101,
+    assigneeId: 2,
+    authorId: 1,
+    createdAt: "27.11.2026",
+    dueDate: "2026-11-28",
+    priority: "Обычный",
+    status: "Завершена",
+    completedAt: "2026-11-28"
+  },
+  {
+    id: 311,
+    title: "Встреча с командой Север Трейд",
+    type: "Встреча",
+    description: "Согласовать исходные данные и распределение работ.",
+    relationType: "Организация",
+    relationId: 102,
+    assigneeId: 3,
+    authorId: 1,
+    createdAt: "30.11.2026",
+    dueDate: "2026-12-01",
+    priority: "Обычный",
+    status: "Завершена",
+    completedAt: "2026-12-01"
   }
 ];
 
