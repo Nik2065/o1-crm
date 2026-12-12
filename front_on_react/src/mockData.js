@@ -168,6 +168,7 @@ export const tasks = [
   {
     id: 301,
     title: "Отправить уточненное КП",
+    type: "Подготовить КП",
     description: "Обновить стоимость внедрения и отправить Дмитрию.",
     relationType: "Контакт",
     relationId: 201,
@@ -176,11 +177,13 @@ export const tasks = [
     createdAt: "10.11.2026",
     dueDate: "2026-11-17",
     priority: "Высокий",
-    status: "В работе"
+    status: "В работе",
+    completedAt: ""
   },
   {
     id: 302,
     title: "Проверить договор сопровождения",
+    type: "Прочее",
     description: "Сверить дату продления и список услуг.",
     relationType: "Организация",
     relationId: 102,
@@ -189,11 +192,13 @@ export const tasks = [
     createdAt: "14.11.2026",
     dueDate: "2026-11-20",
     priority: "Обычный",
-    status: "Новая"
+    status: "Новая",
+    completedAt: ""
   },
   {
     id: 303,
     title: "Позвонить по новому запросу",
+    type: "Звонок",
     description: "Уточнить потребности и количество пользователей.",
     relationType: "Организация",
     relationId: 103,
@@ -202,11 +207,13 @@ export const tasks = [
     createdAt: "14.11.2026",
     dueDate: "2026-11-15",
     priority: "Высокий",
-    status: "Просрочена"
+    status: "На паузе",
+    completedAt: ""
   },
   {
     id: 304,
     title: "Подготовить шаблон письма",
+    type: "Прочее",
     description: "Сделать общий шаблон для отправки КП.",
     relationType: "Без связи",
     relationId: null,
@@ -215,7 +222,53 @@ export const tasks = [
     createdAt: "15.11.2026",
     dueDate: "2026-11-22",
     priority: "Низкий",
-    status: "Новая"
+    status: "Завершена",
+    completedAt: "2026-11-18"
+  },
+  {
+    id: 305,
+    title: "Согласовать время встречи",
+    description: "Встреча перенесена по просьбе клиента.",
+    type: "Встреча",
+    relationType: "Организация",
+    relationId: 101,
+    assigneeId: 2,
+    authorId: 1,
+    createdAt: "16.11.2026",
+    dueDate: "2026-11-19",
+    priority: "Низкий",
+    status: "Отменена",
+    completedAt: ""
+  },
+  {
+    id: 306,
+    title: "Подтвердить время встречи с заказчиком",
+    type: "Звонок",
+    description: "Связаться с заказчиком и подтвердить время встречи.",
+    relationType: "Организация",
+    relationId: 101,
+    assigneeId: 1,
+    authorId: 2,
+    createdAt: "12.12.2026",
+    dueDate: "2026-12-12",
+    priority: "Обычный",
+    status: "В работе",
+    completedAt: ""
+  },
+  {
+    id: 307,
+    title: "Подготовить материалы к презентации",
+    type: "Прочее",
+    description: "Собрать материалы по проекту для презентации клиенту.",
+    relationType: "Организация",
+    relationId: 102,
+    assigneeId: 2,
+    authorId: 1,
+    createdAt: "12.12.2026",
+    dueDate: "2026-12-13",
+    priority: "Обычный",
+    status: "Новая",
+    completedAt: ""
   }
 ];
 

@@ -22,11 +22,12 @@ const tabs = [
   { id: "notes", label: "Намётки" },
   { id: "commercial-proposals", label: "Коммерческие предложения" },
   { id: "clients", label: "Организации и контакты" },
-  { id: "files", label: "Файлы клиента" },
   { id: "tasks", label: "Задачи" },
   { id: "construction-sites", label: "Строительные объекты" },
   { id: "users", label: "Пользователи" },
+  { id: "files", label: "Файлы" },
   { id: "auth", label: "Вход и доступ" },
+  { id: "indicators", label: "Основные показатели" },
   { id: "sales", label: "Продажи:удалить", dividerBefore: true }
 ];
 
@@ -215,6 +216,9 @@ function getOrganizationIdFromUrl() {
 function statusClass(status) {
   const map = {
     "В работе": "text-bg-primary",
+    "На паузе": "text-bg-warning",
+    Завершена: "text-bg-success",
+    Отменена: "text-bg-secondary",
     Клиент: "text-bg-success",
     Новый: "text-bg-info",
     Новая: "text-bg-secondary",
@@ -264,6 +268,8 @@ function priorityClass(priority) {
 
 function App() {
   const [activeTab, setActiveTab] = useState("notes");
+  const [fileRecords, setFileRecords] = useState(clientFiles);
+  const [taskRecords, setTaskRecords] = useState(tasks);
 
   return (
     <div className="app-shell">
@@ -291,12 +297,13 @@ function App() {
           {activeTab === "notes" && <NotesPage />}
           {activeTab === "commercial-proposals" && <CommercialProposalsPage />}
           {activeTab === "sales" && <SalesPage />}
-          {activeTab === "clients" && <ClientsPage />}
-          {activeTab === "files" && <FilesPage />}
-          {activeTab === "tasks" && <TasksPage />}
+          {activeTab === "clients" && <ClientsPage files={fileRecords} onFilesChange={setFileRecords} />}
+          {activeTab === "files" && <FilesPage files={fileRecords} />}
+          {activeTab === "tasks" && <TasksPage taskRecords={taskRecords} onTasksChange={setTaskRecords} />}
           {activeTab === "construction-sites" && <ConstructionSitesPage />}
           {activeTab === "users" && <UsersPage />}
           {activeTab === "auth" && <AuthPage />}
+          {activeTab === "indicators" && <IndicatorsPage tasks={taskRecords} />}
         </main>
       </div>
       <AppFooter />
@@ -306,15 +313,22 @@ function App() {
 
 function NotesPage() {
   const [activeNotesTab, setActiveNotesTab] = useState("notes");
-  const emptyContact = { name: "", position: "", phone: "", email: "", whatsapp: "", telegram: "" };
+  const emptyContact = { name: "", phone: "", position: "", email: "", whatsapp: "", telegram: "", keyContact: false };
   const [contactForm, setContactForm] = useState(emptyContact);
-  const [notes, setNotes] = useState(noteEntries);
+  const [contactGroups, setContactGroups] = useState(() => ({
+    notes: noteEntries.map((contact) => ({ ...contact, stage: "notes" })),
+    potential: potentialClientEntries.map((contact) => ({ ...contact, stage: "potential" })),
+    archive: archivedContactEntries.map((contact) => ({ ...contact, stage: "archive" }))
+  }));
   const [contactAnalytics, setContactAnalytics] = useState(contactAnalyticsEntries);
   const [showExtraFields, setShowExtraFields] = useState(false);
+  const [contactInModal, setContactInModal] = useState(null);
+  const [contactFilter, setContactFilter] = useState({ name: "", phone: "", keyContact: false });
+  const [appliedContactFilter, setAppliedContactFilter] = useState({ name: "", phone: "", keyContact: false });
   const fields = [
     { name: "name", label: "Имя", type: "text", required: true },
-    { name: "position", label: "Должность", type: "text" },
     { name: "phone", label: "Номер телефона", type: "tel" },
+    { name: "position", label: "Должность", type: "text" },
     { name: "email", label: "Email", type: "email" },
     { name: "whatsapp", label: "WhatsApp", type: "tel" },
     { name: "telegram", label: "Telegram", type: "text" }
@@ -331,12 +345,30 @@ function NotesPage() {
       managerId: 1,
       becamePotentialClient: false,
       proposalIssued: false,
-      proposalAmount: 0
+      proposalAmount: 0,
+      stage: "notes"
     };
-    setNotes((currentNotes) => [newContact, ...currentNotes]);
+    setContactGroups((current) => ({ ...current, notes: [newContact, ...current.notes] }));
     setContactAnalytics((currentEntries) => [newContact, ...currentEntries]);
     setContactForm(emptyContact);
     setShowExtraFields(false);
+  };
+
+  const saveContactCard = (updatedContact) => {
+    const stageToGroup = { notes: "notes", potential: "potential", archive: "archive" };
+    const group = stageToGroup[updatedContact.stage] || "notes";
+    setContactGroups((current) => {
+      const next = Object.fromEntries(Object.entries(current).map(([key, entries]) => [
+        key,
+        entries.filter((entry) => entry.id !== updatedContact.id)
+      ]));
+      next[group] = [updatedContact, ...next[group]];
+      return next;
+    });
+    setContactAnalytics((current) => current.map((entry) => entry.id === updatedContact.id
+      ? { ...entry, ...updatedContact, becamePotentialClient: group === "potential" }
+      : entry));
+    setContactInModal(null);
   };
 
   const renderField = (field) => (
@@ -352,6 +384,12 @@ function NotesPage() {
       />
     </label>
   );
+
+  const filterContacts = (entries) => entries.filter((contact) => (
+    (!appliedContactFilter.name.trim() || contact.name.toLowerCase().includes(appliedContactFilter.name.trim().toLowerCase()))
+    && (!appliedContactFilter.phone.trim() || [contact.phone, contact.whatsapp].some((phone) => phone?.toLowerCase().includes(appliedContactFilter.phone.trim().toLowerCase())))
+    && (!appliedContactFilter.keyContact || Boolean(contact.keyContact))
+  ));
 
   return (
     <section className="page-section">
@@ -391,11 +429,10 @@ function NotesPage() {
         hidden={activeNotesTab !== "notes"}
       >
         <div className="row">
-          <div className="col-12 col-sm-6 col-md-5 col-lg-5 col-xxl-4">
-            <form className="panel notes-contact-form" onSubmit={addContact}>
-              <div className="notes-contact-fields">
-                {fields.slice(0, 2).map(renderField)}
-              </div>
+          <div className={showExtraFields ? "col-12" : "col-12 col-sm-6 col-md-5 col-lg-5 col-xxl-4"}>
+            <form className={`panel notes-contact-form ${showExtraFields ? "is-expanded" : ""}`} onSubmit={addContact}>
+              <div className="notes-contact-primary">
+                <div className="notes-contact-fields">{fields.slice(0, 2).map(renderField)}</div>
               <div className="notes-contact-actions">
                 <button
                   className="btn btn-outline-secondary"
@@ -407,6 +444,12 @@ function NotesPage() {
                   {showExtraFields ? "Скрыть поля" : "Дополнительные поля"}
                 </button>
                 <button className="btn btn-primary" type="submit">Добавить</button>
+                <KeyContactToggle
+                  id="notes-key-contact"
+                  checked={contactForm.keyContact}
+                  onChange={(checked) => setContactForm((current) => ({ ...current, keyContact: checked }))}
+                />
+              </div>
               </div>
               <div id="notes-extra-fields" className="notes-contact-fields notes-contact-extra-fields" hidden={!showExtraFields}>
                 {fields.slice(2).map(renderField)}
@@ -415,10 +458,23 @@ function NotesPage() {
           </div>
         </div>
 
+        <form className="toolbar notes-contact-filter" onSubmit={(event) => {
+          event.preventDefault();
+          setAppliedContactFilter(contactFilter);
+        }}>
+          <input className="form-control" aria-label="Фильтр по имени" placeholder="Имя" value={contactFilter.name} onChange={(event) => setContactFilter({ ...contactFilter, name: event.target.value })} />
+          <input className="form-control" aria-label="Фильтр по телефону" placeholder="Телефон" value={contactFilter.phone} onChange={(event) => setContactFilter({ ...contactFilter, phone: event.target.value })} />
+          <label className="form-check notes-key-filter">
+            <input className="form-check-input" type="checkbox" checked={contactFilter.keyContact} onChange={(event) => setContactFilter({ ...contactFilter, keyContact: event.target.checked })} />
+            <span className="form-check-label">Только ключевые контакты</span>
+          </label>
+          <button className="btn btn-primary" type="submit">Поиск</button>
+        </form>
+
         <div className="notes-tables">
-          <NotesContactTable title="Намётки" entries={notes} />
-          <NotesContactTable title="Потенциальные клиенты" entries={potentialClientEntries} />
-          <NotesContactTable title="Архив" entries={archivedContactEntries} />
+          <NotesContactTable title="Намётки" entries={filterContacts(contactGroups.notes)} onOpenContact={setContactInModal} />
+          <NotesContactTable title="Потенциальные клиенты" entries={filterContacts(contactGroups.potential)} onOpenContact={setContactInModal} />
+          <NotesContactTable title="Архив" entries={filterContacts(contactGroups.archive)} onOpenContact={setContactInModal} />
         </div>
       </div>
       <div
@@ -430,11 +486,19 @@ function NotesPage() {
       >
         <ContactAnalytics entries={contactAnalytics} />
       </div>
+      {contactInModal && (
+        <NotesContactModal
+          key={contactInModal.id}
+          contact={contactInModal}
+          onClose={() => setContactInModal(null)}
+          onSave={saveContactCard}
+        />
+      )}
     </section>
   );
 }
 
-function NotesContactTable({ title, entries }) {
+function NotesContactTable({ title, entries, onOpenContact }) {
   const columns = [
     ["name", "Имя"],
     ["position", "Должность"],
@@ -456,7 +520,16 @@ function NotesContactTable({ title, entries }) {
             <tbody>
               {entries.length ? entries.map((entry) => (
                 <tr key={entry.id}>
-                  {columns.map(([field]) => <td key={field}>{entry[field] || "—"}</td>)}
+                  {columns.map(([field]) => (
+                    <td key={field}>
+                      {field === "name" ? (
+                        <span className="notes-contact-name-cell">
+                          <button className="contact-name-link notes-contact-name-link" type="button" onClick={() => onOpenContact(entry)}>{entry[field]}</button>
+                          {entry.keyContact && <span className="key-contact-mark" title="Ключевой контакт" aria-label="Ключевой контакт"><KeyIcon /></span>}
+                        </span>
+                      ) : entry[field] || "—"}
+                    </td>
+                  ))}
                 </tr>
               )) : (
                 <tr><td className="notes-table-empty" colSpan={columns.length}>Пока нет записей</td></tr>
@@ -466,6 +539,115 @@ function NotesContactTable({ title, entries }) {
         </div>
       </div>
     </section>
+  );
+}
+
+function KeyIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="8" cy="15" r="5" />
+      <path d="m11.5 11.5 8-8 2 2-2 2 2 2-3 3-2-2-3.5 3.5" />
+      <circle cx="8" cy="15" r="1.2" />
+    </svg>
+  );
+}
+
+function KeyContactToggle({ id, checked, onChange }) {
+  return (
+    <label className={`key-contact-toggle ${checked ? "is-checked" : ""}`} htmlFor={id}>
+      <input id={id} type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <span className="key-contact-toggle-icon"><KeyIcon /></span>
+      <span>Ключевой контакт</span>
+    </label>
+  );
+}
+
+function NotesContactModal({ contact, onClose, onSave }) {
+  const [formData, setFormData] = useState({
+    name: contact.name || "",
+    phone: contact.phone || "",
+    position: contact.position || "",
+    email: contact.email || "",
+    whatsapp: contact.whatsapp || "",
+    telegram: contact.telegram || "",
+    keyContact: Boolean(contact.keyContact),
+    stage: contact.stage || "notes"
+  });
+  const modalRef = useRef(null);
+  const fieldDefinitions = [
+    { key: "name", label: "Имя", type: "text", required: true },
+    { key: "phone", label: "Номер телефона", type: "tel" },
+    { key: "position", label: "Должность", type: "text" },
+    { key: "email", label: "Email", type: "email" },
+    { key: "whatsapp", label: "WhatsApp", type: "tel" },
+    { key: "telegram", label: "Telegram", type: "text" }
+  ];
+
+  useEffect(() => {
+    modalRef.current?.querySelector("input")?.focus();
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div className="contact-modal-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section ref={modalRef} className="contact-modal notes-contact-modal" role="dialog" aria-modal="true" aria-labelledby="notes-contact-card-heading">
+        <header className="contact-modal-header">
+          <h2 id="notes-contact-card-heading">Карточка контакта</h2>
+          <button className="contact-modal-close" type="button" aria-label="Закрыть" onClick={onClose}>×</button>
+        </header>
+        <form className="contact-modal-form" onSubmit={(event) => {
+          event.preventDefault();
+          onSave({ ...contact, ...formData });
+        }}>
+          <div className="notes-contact-modal-fields">
+            {fieldDefinitions.map(({ key, label, type, required }) => (
+              <label className="organization-field" key={key}>
+                <span>{label}</span>
+                <input
+                  className="form-control"
+                  type={type}
+                  required={required || false}
+                  value={formData[key]}
+                  onChange={(event) => setFormData((current) => ({ ...current, [key]: event.target.value }))}
+                />
+              </label>
+            ))}
+            <label className="organization-field">
+              <span>Статус контакта</span>
+              <select
+                className="form-select"
+                value={formData.stage}
+                onChange={(event) => setFormData((current) => ({ ...current, stage: event.target.value }))}
+              >
+                <option value="notes">Намётки</option>
+                <option value="potential">Потенциальный клиент</option>
+                <option value="archive">Архив</option>
+              </select>
+            </label>
+            <KeyContactToggle
+              id="card-key-contact"
+              checked={formData.keyContact}
+              onChange={(checked) => setFormData((current) => ({ ...current, keyContact: checked }))}
+            />
+          </div>
+          <footer className="contact-modal-actions">
+            <button className="btn btn-outline-secondary" type="button" onClick={onClose}>Отмена</button>
+            <button className="btn btn-primary" type="submit">Сохранить</button>
+          </footer>
+        </form>
+      </section>
+    </div>
   );
 }
 
@@ -1130,7 +1312,7 @@ function AppFooter() {
   );
 }
 
-function ClientsPage() {
+function ClientsPage({ files, onFilesChange }) {
   const [activeTab, setActiveTab] = useState("organizations");
   const [selectedOrganizationId, setSelectedOrganizationId] = useState(getOrganizationIdFromUrl);
   const [contactRecords, setContactRecords] = useState(contacts);
@@ -1140,7 +1322,6 @@ function ClientsPage() {
   const [organizationCommentRecords, setOrganizationCommentRecords] = useState(() => (
     Object.fromEntries(organizations.map((organization) => [organization.id, organization.comments || []]))
   ));
-  const [organizationFileRecords, setOrganizationFileRecords] = useState(clientFiles);
   const [organizationQuery, setOrganizationQuery] = useState({ name: "", channels: "" });
   const [appliedOrganizationQuery, setAppliedOrganizationQuery] = useState({ name: "", channels: "" });
   const [contactQuery, setContactQuery] = useState({ name: "", phone: "" });
@@ -1189,16 +1370,17 @@ function ClientsPage() {
     setOrganizationModal(null);
   };
 
-  const saveOrganizationFile = ({ fileName, comment }) => {
+  const saveOrganizationFile = ({ fileName, comment, sizeBytes }) => {
     if (!selectedOrganization) return;
-    setOrganizationFileRecords((current) => [{
+    onFilesChange((current) => [{
       id: Date.now(),
       organizationId: selectedOrganization.id,
       contactId: null,
       title: fileName,
       comment,
       uploadedById: 1,
-      uploadedAt: new Date().toLocaleString("ru-RU")
+      uploadedAt: new Date().toLocaleString("ru-RU"),
+      sizeBytes
     }, ...current]);
     setOrganizationModal(null);
   };
@@ -1296,7 +1478,7 @@ function ClientsPage() {
             organization={selectedOrganization}
             contacts={contactRecords}
             comments={organizationCommentRecords[selectedOrganization.id] || []}
-            files={organizationFileRecords.filter((file) => file.organizationId === selectedOrganization.id)}
+            files={files.filter((file) => file.organizationId === selectedOrganization.id)}
             onAddContact={() => openContactModal()}
             onAddComment={() => setOrganizationModal("comment")}
             onUploadFile={() => setOrganizationModal("file")}
@@ -1750,7 +1932,7 @@ function OrganizationActionModal({ type, onClose, onSave }) {
         <form className="organization-action-form" onSubmit={(event) => {
           event.preventDefault();
           if (isComment) onSave(text.trim());
-          else if (file) onSave({ fileName: file.name, comment: comment.trim() });
+          else if (file) onSave({ fileName: file.name, comment: comment.trim(), sizeBytes: file.size });
         }}>
           <div className="organization-action-fields">
             {isComment ? (
@@ -2015,46 +2197,78 @@ function ContactCardModal({ contact, relatedTasks, comments, onClose, onSave }) 
   );
 }
 
-function FilesPage() {
+function FilesPage({ files }) {
+  const [query, setQuery] = useState({ name: "", author: "" });
+  const [appliedQuery, setAppliedQuery] = useState({ name: "", author: "" });
+  const filteredFiles = files.filter((file) => {
+    const nameMatches = !appliedQuery.name.trim()
+      || file.title.toLowerCase().includes(appliedQuery.name.trim().toLowerCase());
+    const authorMatches = !appliedQuery.author.trim()
+      || userName(file.uploadedById).toLowerCase().includes(appliedQuery.author.trim().toLowerCase());
+    return nameMatches && authorMatches;
+  });
+
+  const fileSizeInMb = (file) => {
+    if (Number.isFinite(file.sizeBytes)) return (file.sizeBytes / (1024 * 1024)).toFixed(2).replace(".", ",");
+    const value = Number.parseFloat(file.size || "0");
+    const megabytes = file.size?.toLowerCase().includes("кб") ? value / 1024 : value;
+    return megabytes.toFixed(2).replace(".", ",");
+  };
+
   return (
     <section className="page-section">
       <div className="section-header">
         <div>
-          <h2>Файлы клиента</h2>
-          <p>Хранение КП, договоров и других документов с привязкой к организации, контакту и загрузившему пользователю.</p>
+          <h2>Файлы</h2>
+          <p>Документы, загруженные для организаций.</p>
         </div>
-        <button className="btn btn-primary btn-sm" type="button">
-          Загрузить файл
-        </button>
       </div>
+
+      <form className="toolbar crm-search-form" onSubmit={(event) => {
+        event.preventDefault();
+        setAppliedQuery(query);
+      }}>
+        <div className="crm-search-fields files-search-fields">
+          <input
+            className="form-control"
+            aria-label="Имя файла"
+            placeholder="Имя файла"
+            value={query.name}
+            onChange={(event) => setQuery({ ...query, name: event.target.value })}
+          />
+          <input
+            className="form-control"
+            aria-label="Автор загрузки"
+            placeholder="Загрузил"
+            value={query.author}
+            onChange={(event) => setQuery({ ...query, author: event.target.value })}
+          />
+        </div>
+        <button className="btn btn-primary" type="submit">Искать</button>
+      </form>
 
       <div className="panel">
         <div className="table-responsive">
-          <table className="table align-middle mb-0">
+          <table className="table align-middle mb-0 client-files-table">
             <thead>
               <tr>
-                <th>Файл</th>
-                <th>Тип</th>
-                <th>Клиент</th>
-                <th>Контакт</th>
+                <th>Имя файла</th>
+                <th>Размер в МБ</th>
+                <th>Организация</th>
                 <th>Загрузил</th>
                 <th>Дата</th>
               </tr>
             </thead>
             <tbody>
-              {clientFiles.map((file) => (
+              {filteredFiles.length ? filteredFiles.map((file) => (
                 <tr key={file.id}>
-                  <td>
-                    <div className="fw-semibold">{file.title}</div>
-                    <div className="small text-secondary">{file.size} · {file.comment}</div>
-                  </td>
-                  <td>{file.type}</td>
+                  <td className="fw-semibold">{file.title}</td>
+                  <td>{fileSizeInMb(file)} МБ</td>
                   <td>{orgName(file.organizationId)}</td>
-                  <td>{file.contactId ? contactName(file.contactId) : "-"}</td>
                   <td>{userName(file.uploadedById)}</td>
                   <td>{file.uploadedAt}</td>
                 </tr>
-              ))}
+              )) : <tr><td className="text-secondary" colSpan="5">Файлы не найдены</td></tr>}
             </tbody>
           </table>
         </div>
@@ -2063,15 +2277,143 @@ function FilesPage() {
   );
 }
 
-function TasksPage() {
-  const [status, setStatus] = useState("Все");
-  const [assignee, setAssignee] = useState("Все");
-
-  const filteredTasks = tasks.filter((task) => {
-    const statusMatch = status === "Все" || task.status === status;
-    const assigneeMatch = assignee === "Все" || task.assigneeId === Number(assignee);
-    return statusMatch && assigneeMatch;
+function TasksPage({ taskRecords, onTasksChange }) {
+  const currentUserId = 1;
+  const [activeTaskTab, setActiveTaskTab] = useState("list");
+  const emptyFilter = { assignees: [], authors: [], statuses: [] };
+  const [filter, setFilter] = useState(emptyFilter);
+  const [appliedFilter, setAppliedFilter] = useState(emptyFilter);
+  const [myTasksOnly, setMyTasksOnly] = useState(false);
+  const [taskInModal, setTaskInModal] = useState(null);
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+  const taskStatuses = ["Новая", "В работе", "На паузе", "Завершена", "Отменена"];
+  const [calendarRange, setCalendarRange] = useState("7");
+  const [calendarDate, setCalendarDate] = useState(() => {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    return date;
   });
+  const [calendarFilters, setCalendarFilters] = useState({ statuses: [], assignees: [], authors: [] });
+
+  const filteredTasks = taskRecords.filter((task) => {
+    if (myTasksOnly) {
+      return task.assigneeId === currentUserId && ["Новая", "В работе"].includes(task.status);
+    }
+    return (!appliedFilter.assignees.length || appliedFilter.assignees.includes(task.assigneeId))
+      && (!appliedFilter.authors.length || appliedFilter.authors.includes(task.authorId))
+      && (!appliedFilter.statuses.length || appliedFilter.statuses.includes(task.status));
+  });
+
+  const calendarTasks = taskRecords.filter((task) => (
+    (!calendarFilters.statuses.length || calendarFilters.statuses.includes(task.status))
+    && (!calendarFilters.assignees.length || calendarFilters.assignees.includes(task.assigneeId))
+    && (!calendarFilters.authors.length || calendarFilters.authors.includes(task.authorId))
+  ));
+
+  const toLocalIsoDate = (date) => [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
+  ].join("-");
+
+  const visibleCalendarDays = () => {
+    if (calendarRange === "month") {
+      const monthStart = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1, 12);
+      const mondayOffset = (monthStart.getDay() + 6) % 7;
+      const gridStart = new Date(monthStart);
+      gridStart.setDate(monthStart.getDate() - mondayOffset);
+      return Array.from({ length: 42 }, (_, index) => {
+        const date = new Date(gridStart);
+        date.setDate(gridStart.getDate() + index);
+        return date;
+      });
+    }
+    return Array.from({ length: Number(calendarRange) }, (_, index) => {
+      const date = new Date(calendarDate);
+      date.setDate(calendarDate.getDate() + index);
+      return date;
+    });
+  };
+
+  const calendarDays = visibleCalendarDays();
+  const updateCalendarFilter = (filterName, value, checked) => {
+    setCalendarFilters((current) => ({
+      ...current,
+      [filterName]: value === null
+        ? []
+        : checked
+        ? [...current[filterName], value]
+        : current[filterName].filter((item) => item !== value)
+    }));
+  };
+
+  const moveCalendar = (direction) => {
+    const next = new Date(calendarDate);
+    if (calendarRange === "month") next.setMonth(next.getMonth() + direction, 1);
+    else next.setDate(next.getDate() + Number(calendarRange) * direction);
+    setCalendarDate(next);
+  };
+
+  const calendarPeriodLabel = calendarRange === "month"
+    ? calendarDate.toLocaleDateString("ru-RU", { month: "long", year: "numeric" })
+    : `${calendarDays[0].toLocaleDateString("ru-RU", { day: "numeric", month: "long" })} — ${calendarDays[calendarDays.length - 1].toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}`;
+
+  const formatTaskDate = (date) => {
+    if (!date) return "—";
+    if (date.includes(".")) return date;
+    return date.split("-").reverse().join(".");
+  };
+
+  const showMyTasks = () => {
+    const myFilter = { assignees: [currentUserId], authors: [], statuses: ["Новая", "В работе"] };
+    setFilter(myFilter);
+    setAppliedFilter(myFilter);
+    setMyTasksOnly(true);
+  };
+
+  const updateListTaskFilter = (field, value, checked) => {
+    setFilter((current) => ({
+      ...current,
+      [field]: value === null
+        ? []
+        : checked
+        ? [...current[field], value]
+        : current[field].filter((item) => item !== value)
+    }));
+  };
+
+  const clearListTaskFilter = () => {
+    const reset = { assignees: [], authors: [], statuses: [] };
+    setFilter(reset);
+    setAppliedFilter(reset);
+    setMyTasksOnly(false);
+  };
+
+  const saveTask = (taskData) => {
+    if (taskInModal) {
+      onTasksChange((current) => current.map((task) => task.id === taskInModal.id ? { ...task, ...taskData } : task));
+    } else {
+      onTasksChange((current) => [{
+        ...taskData,
+        id: Math.max(0, ...current.map((task) => task.id)) + 1,
+        type: taskData.type || "Прочее",
+        relationType: "Без связи",
+        relationId: null,
+        authorId: currentUserId,
+        createdAt: new Date().toLocaleDateString("ru-RU"),
+        priority: "Обычный",
+        status: "Новая",
+        completedAt: ""
+      }, ...current]);
+    }
+    setIsTaskModalOpen(false);
+    setTaskInModal(null);
+  };
+
+  const openTask = (task = null) => {
+    setTaskInModal(task);
+    setIsTaskModalOpen(true);
+  };
 
   return (
     <section className="page-section">
@@ -2080,51 +2422,295 @@ function TasksPage() {
           <h2>Задачи</h2>
           <p>Задачи могут быть связаны с организацией, контактом или оставаться без связи.</p>
         </div>
-        <button className="btn btn-primary btn-sm" type="button">
+        <button className="btn btn-primary btn-sm" type="button" onClick={() => openTask()}>
           Создать задачу
         </button>
       </div>
 
-      <div className="toolbar row g-2">
-        <div className="col-12 col-md-4">
-          <select className="form-select" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option>Все</option>
-            <option>Новая</option>
-            <option>В работе</option>
-            <option>Просрочена</option>
-            <option>Выполнена</option>
-          </select>
-        </div>
-        <div className="col-12 col-md-4">
-          <select className="form-select" value={assignee} onChange={(event) => setAssignee(event.target.value)}>
-            <option>Все</option>
-            {users.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.name}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="crm-tabs" role="tablist" aria-label="Вид задач">
+        <button id="tasks-list-tab" className={`crm-tab ${activeTaskTab === "list" ? "active" : ""}`} type="button" role="tab" aria-selected={activeTaskTab === "list"} aria-controls="tasks-list-panel" onClick={() => setActiveTaskTab("list")}>Список задач</button>
+        <button id="tasks-calendar-tab" className={`crm-tab ${activeTaskTab === "calendar" ? "active" : ""}`} type="button" role="tab" aria-selected={activeTaskTab === "calendar"} aria-controls="tasks-calendar-panel" onClick={() => setActiveTaskTab("calendar")}>Календарь</button>
       </div>
 
-      <div className="task-grid">
-        {filteredTasks.map((task) => (
-          <div className="task-card" key={task.id}>
-            <div className="d-flex justify-content-between gap-3">
-              <h3>{task.title}</h3>
-              <span className={`badge ${priorityClass(task.priority)}`}>{task.priority}</span>
+      <div id="tasks-list-panel" className="crm-tab-panel" role="tabpanel" aria-labelledby="tasks-list-tab" hidden={activeTaskTab !== "list"}>
+      <form className="toolbar task-filter-form" onSubmit={(event) => {
+        event.preventDefault();
+        setAppliedFilter(filter);
+        setMyTasksOnly(false);
+      }}>
+        <TaskCalendarFilterGroup
+          title="Исполнитель"
+          items={users.map((user) => ({ value: user.id, label: user.name }))}
+          selected={filter.assignees}
+          onToggle={(value, checked) => updateListTaskFilter("assignees", value, checked)}
+        />
+        <TaskCalendarFilterGroup
+          title="Автор"
+          items={users.map((user) => ({ value: user.id, label: user.name }))}
+          selected={filter.authors}
+          onToggle={(value, checked) => updateListTaskFilter("authors", value, checked)}
+        />
+        <TaskCalendarFilterGroup
+          title="Статус"
+          items={taskStatuses.map((status) => ({ value: status, label: status }))}
+          selected={filter.statuses}
+          onToggle={(value, checked) => updateListTaskFilter("statuses", value, checked)}
+        />
+        <div className="task-filter-actions">
+          <button className="btn btn-primary" type="submit">Поиск</button>
+          <button className="btn btn-outline-secondary" type="button" onClick={clearListTaskFilter}>Очистить фильтр</button>
+          <button className={`btn ${myTasksOnly ? "btn-outline-primary" : "btn-outline-secondary"}`} type="button" aria-pressed={myTasksOnly} onClick={showMyTasks}>Мои задачи</button>
+        </div>
+      </form>
+
+      <div className="panel commercial-proposal-table-panel">
+        <div className="table-responsive">
+          <table className="table align-middle mb-0 commercial-proposal-table">
+            <thead>
+              <tr>
+                <th scope="col">Id</th>
+                <th scope="col">Наименование</th>
+                <th scope="col">Тип</th>
+                <th scope="col">Статус</th>
+                <th scope="col">Исполнитель</th>
+                <th scope="col">Планируемая дата завершения</th>
+                <th scope="col">Фактическая дата завершения</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredTasks.length ? filteredTasks.map((task) => (
+                <tr key={task.id}>
+                  <td>{task.id}</td>
+                  <td><button className="task-name-link" type="button" onClick={() => openTask(task)}>{task.title}</button></td>
+                  <td>{task.type || task.relationType}</td>
+                  <td><span className={`badge ${statusClass(task.status)}`}>{task.status}</span></td>
+                  <td>{userName(task.assigneeId)}</td>
+                  <td>{formatTaskDate(task.dueDate)}</td>
+                  <td>{formatTaskDate(task.completedAt)}</td>
+                </tr>
+              )) : <tr><td className="text-secondary text-center py-4" colSpan="7">Задачи не найдены</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+
+      <div id="tasks-calendar-panel" className="crm-tab-panel" role="tabpanel" aria-labelledby="tasks-calendar-tab" hidden={activeTaskTab !== "calendar"}>
+        <div className="task-calendar-filters toolbar">
+          <TaskCalendarFilterGroup
+            title="Статус"
+            items={taskStatuses.map((status) => ({ value: status, label: status }))}
+            selected={calendarFilters.statuses}
+            onToggle={(value, checked) => updateCalendarFilter("statuses", value, checked)}
+          />
+          <TaskCalendarFilterGroup
+            title="Исполнитель"
+            items={users.map((user) => ({ value: user.id, label: user.name }))}
+            selected={calendarFilters.assignees}
+            onToggle={(value, checked) => updateCalendarFilter("assignees", value, checked)}
+          />
+          <TaskCalendarFilterGroup
+            title="Автор"
+            items={users.map((user) => ({ value: user.id, label: user.name }))}
+            selected={calendarFilters.authors}
+            onToggle={(value, checked) => updateCalendarFilter("authors", value, checked)}
+          />
+          <label className="task-filter-field task-calendar-range">
+            <span>Показывать</span>
+            <select className="form-select" value={calendarRange} onChange={(event) => setCalendarRange(event.target.value)}>
+              <option value="3">3 дня</option>
+              <option value="5">5 дней</option>
+              <option value="7">7 дней</option>
+              <option value="month">Месяц</option>
+            </select>
+          </label>
+          <button className="btn btn-outline-secondary btn-sm task-calendar-clear" type="button" onClick={() => setCalendarFilters({ statuses: [], assignees: [], authors: [] })}>Очистить фильтры</button>
+        </div>
+
+        <section className="task-calendar panel" aria-label="Календарь завершения задач">
+          <div className="task-calendar-toolbar">
+            <div className="task-calendar-navigation">
+              <button className="btn btn-outline-secondary btn-sm" type="button" aria-label="Предыдущий период" onClick={() => moveCalendar(-1)}>‹</button>
+              <button className="btn btn-outline-secondary btn-sm" type="button" onClick={() => {
+                const today = new Date();
+                today.setHours(12, 0, 0, 0);
+                setCalendarDate(today);
+              }}>Сегодня</button>
+              <button className="btn btn-outline-secondary btn-sm" type="button" aria-label="Следующий период" onClick={() => moveCalendar(1)}>›</button>
             </div>
-            <p>{task.description}</p>
-            <div className="task-meta">
-              <span className={`badge ${statusClass(task.status)}`}>{task.status}</span>
-              <span>Срок: {task.dueDate}</span>
-              <span>Ответственный: {userName(task.assigneeId)}</span>
-              <span>{task.relationType}: {relationLabel(task)}</span>
+            <h3>{calendarPeriodLabel}</h3>
+          </div>
+          <div className={calendarRange === "month" ? "task-calendar-month-scroll" : ""}>
+            {calendarRange === "month" && (
+              <div className="task-calendar-weekdays" aria-hidden="true">
+                {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((weekday) => <span key={weekday}>{weekday}</span>)}
+              </div>
+            )}
+            <div className={`task-calendar-grid ${calendarRange === "month" ? "task-calendar-month" : "task-calendar-days"}`}>
+              {calendarDays.map((date) => {
+                const dateKey = toLocalIsoDate(date);
+                const dayTasks = calendarTasks.filter((task) => task.dueDate === dateKey);
+                const isOutsideMonth = calendarRange === "month" && date.getMonth() !== calendarDate.getMonth();
+                return (
+                  <section className={`task-calendar-day ${isOutsideMonth ? "outside-month" : ""} ${dateKey === toLocalIsoDate(new Date()) ? "is-today" : ""}`} key={dateKey}>
+                    <h4>
+                      {calendarRange !== "month" && <span>{date.toLocaleDateString("ru-RU", { weekday: "short" })}</span>}
+                      {date.getDate()}
+                      {calendarRange === "month" && date.getDate() === 1 && <span>{date.toLocaleDateString("ru-RU", { month: "short" })}</span>}
+                    </h4>
+                    <div className="task-calendar-day-items">
+                      {dayTasks.map((task) => (
+                        <button className="task-calendar-item" type="button" key={task.id} onClick={() => openTask(task)}>
+                          <span>{task.title}</span>
+                          <small>{userName(task.assigneeId)} · {task.status}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
           </div>
+        </section>
+      </div>
+
+      {isTaskModalOpen && (
+        <TaskModal
+          key={taskInModal?.id || "new-task"}
+          task={taskInModal}
+          onClose={() => { setIsTaskModalOpen(false); setTaskInModal(null); }}
+          onSave={saveTask}
+        />
+      )}
+    </section>
+  );
+}
+
+function TaskCalendarFilterGroup({ title, items, selected, onToggle }) {
+  return (
+    <fieldset className="task-calendar-filter-group">
+      <legend>{title}</legend>
+      <div className="task-calendar-filter-options">
+        <label className="form-check">
+          <input className="form-check-input" type="checkbox" checked={!selected.length} onChange={() => onToggle(null, true)} />
+          <span className="form-check-label">Все</span>
+        </label>
+        {items.map((item) => (
+          <label className="form-check" key={item.value}>
+            <input
+              className="form-check-input"
+              type="checkbox"
+              checked={selected.includes(item.value)}
+              onChange={(event) => onToggle(item.value, event.target.checked)}
+            />
+            <span className="form-check-label">{item.label}</span>
+          </label>
         ))}
       </div>
-    </section>
+    </fieldset>
+  );
+}
+
+function TaskModal({ task, onClose, onSave }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [formData, setFormData] = useState({
+    title: task?.title || "",
+    type: task?.type || "Звонок",
+    description: task?.description || "",
+    assigneeId: task?.assigneeId ? String(task.assigneeId) : String(users[0]?.id || ""),
+    dueDate: task?.dueDate || "",
+    status: task?.status || "Новая"
+  });
+  const modalRef = useRef(null);
+  const isEditing = Boolean(task);
+
+  useEffect(() => {
+    modalRef.current?.querySelector("input")?.focus();
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, [onClose]);
+
+  const updateField = (field, value) => {
+    setFormData((current) => ({ ...current, [field]: value }));
+  };
+
+  const submitTask = (event) => {
+    event.preventDefault();
+    const completedAt = formData.status === "Завершена"
+      ? (task?.completedAt || today)
+      : (task?.completedAt || "");
+    onSave({
+      ...formData,
+      assigneeId: Number(formData.assigneeId),
+      completedAt
+    });
+  };
+
+  return (
+    <div className="contact-modal-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section ref={modalRef} className="contact-modal task-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-heading">
+        <header className="contact-modal-header">
+          <h2 id="task-modal-heading">{isEditing ? "Редактирование задачи" : "Создание задачи"}</h2>
+          <button className="contact-modal-close" type="button" aria-label="Закрыть" onClick={onClose}>×</button>
+        </header>
+        <form className="contact-modal-form" onSubmit={submitTask}>
+          <div className="task-modal-fields">
+            <label className="organization-field">
+              <span>Наименование</span>
+              <input className="form-control" required autoFocus value={formData.title} onChange={(event) => updateField("title", event.target.value)} />
+            </label>
+            <label className="organization-field">
+              <span>Тип задачи</span>
+              <select className="form-select" required value={formData.type} onChange={(event) => updateField("type", event.target.value)}>
+                {["Звонок", "Встреча", "Онлайн звонок", "Подготовить КП", "Изменить КП", "Прочее"].map((type) => <option key={type}>{type}</option>)}
+              </select>
+            </label>
+            <label className="organization-field task-description-field">
+              <span>Описание</span>
+              <textarea className="form-control" rows="5" value={formData.description} onChange={(event) => updateField("description", event.target.value)} />
+            </label>
+            <label className="organization-field">
+              <span>Исполнитель</span>
+              <select className="form-select" required value={formData.assigneeId} onChange={(event) => updateField("assigneeId", event.target.value)}>
+                {users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
+              </select>
+            </label>
+            <label className="organization-field">
+              <span>Планируемая дата завершения</span>
+              <input className="form-control" type="date" required value={formData.dueDate} onChange={(event) => updateField("dueDate", event.target.value)} />
+            </label>
+            {isEditing && (
+              <>
+                <label className="organization-field">
+                  <span>Статус</span>
+                  <select className="form-select" value={formData.status} onChange={(event) => updateField("status", event.target.value)}>
+                    {["Новая", "В работе", "На паузе", "Завершена", "Отменена"].map((status) => <option key={status}>{status}</option>)}
+                  </select>
+                </label>
+                <label className="organization-field">
+                  <span>Автор</span>
+                  <input className="form-control" readOnly value={userName(task.authorId)} />
+                </label>
+              </>
+            )}
+          </div>
+          <footer className="contact-modal-actions">
+            <button className="btn btn-outline-secondary" type="button" onClick={onClose}>Отмена</button>
+            <button className="btn btn-primary" type="submit">{isEditing ? "Сохранить" : "Создать задачу"}</button>
+          </footer>
+        </form>
+      </section>
+    </div>
   );
 }
 
@@ -2266,6 +2852,176 @@ function AuthPage() {
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+function IndicatorsPage({ tasks: taskRecords }) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  const rangeEnd = new Date(today);
+  rangeEnd.setDate(today.getDate() + 4);
+  const closedStatuses = ["Завершена", "Выполнена", "Отменена"];
+  const parseTaskDate = (value) => {
+    if (!value) return null;
+    const parts = (value.includes("-") ? value.split("-") : value.split(".").reverse()).map(Number);
+    if (parts.length !== 3 || parts.some((part) => !Number.isFinite(part))) return null;
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  };
+  const deadlineTasks = taskRecords
+    .map((task) => ({ ...task, plannedDate: parseTaskDate(task.dueDate) }))
+    .filter((task) => {
+      if (!task.plannedDate) return false;
+      const isOverdue = task.plannedDate < today && !closedStatuses.includes(task.status);
+      const isInUpcomingPeriod = task.plannedDate >= today && task.plannedDate <= rangeEnd;
+      return isOverdue || isInUpcomingPeriod;
+    })
+    .sort((first, second) => first.plannedDate - second.plannedDate || first.id - second.id);
+
+  const formatDate = (date) => date.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const amountToNumber = (amount) => Number(String(amount || "").replace(/\D/g, "")) || 0;
+  const managerRows = users.map((user) => {
+    const managedContacts = contactAnalyticsEntries.filter((contact) => contact.managerId === user.id);
+    const inProgressProposals = commercialProposalsInProgress.filter((proposal) => proposal.managerId === user.id);
+    const signedProposals = commercialProposalsWithContracts.filter((proposal) => proposal.managerId === user.id);
+    return {
+      id: user.id,
+      name: user.name,
+      newContacts: managedContacts.length,
+      potentialClients: managedContacts.filter((contact) => contact.becamePotentialClient).length,
+      inProgressAmount: inProgressProposals.reduce((sum, proposal) => sum + amountToNumber(proposal.amount), 0),
+      signedAmount: signedProposals.reduce((sum, proposal) => sum + amountToNumber(proposal.amount), 0)
+    };
+  });
+  const managerTotals = managerRows.reduce((total, manager) => ({
+    newContacts: total.newContacts + manager.newContacts,
+    potentialClients: total.potentialClients + manager.potentialClients,
+    inProgressAmount: total.inProgressAmount + manager.inProgressAmount,
+    signedAmount: total.signedAmount + manager.signedAmount
+  }), { newContacts: 0, potentialClients: 0, inProgressAmount: 0, signedAmount: 0 });
+  const formatMoney = (amount) => new Intl.NumberFormat("ru-RU", {
+    style: "currency",
+    currency: "RUB",
+    maximumFractionDigits: 0
+  }).format(amount);
+
+  return (
+    <section className="page-section">
+      <div className="section-header">
+        <h2>Основные показатели</h2>
+      </div>
+      <section className="indicator-deadlines" aria-labelledby="indicator-deadlines-heading">
+        <div className="indicator-deadlines-heading">
+          <div>
+            <h3 id="indicator-deadlines-heading">Задачи по сроку завершения</h3>
+            <p>Просроченные и задачи на ближайшие пять календарных дней.</p>
+          </div>
+        </div>
+        <div className="panel notes-table-panel">
+          <div className="table-responsive">
+            <table className="table align-middle mb-0 indicator-deadlines-table">
+              <thead>
+                <tr>
+                  <th scope="col">Задача</th>
+                  <th scope="col">Планируемое завершение</th>
+                  <th scope="col">Исполнитель</th>
+                  <th scope="col">Статус</th>
+                  <th scope="col">Срок</th>
+                </tr>
+              </thead>
+              <tbody>
+                {deadlineTasks.length ? deadlineTasks.map((task) => {
+                  const isOverdue = task.plannedDate < today && !closedStatuses.includes(task.status);
+                  const isNearDeadline = task.plannedDate >= today && task.plannedDate <= tomorrow && !closedStatuses.includes(task.status);
+                  return (
+                    <tr key={task.id}>
+                      <td className="fw-semibold">{task.title}</td>
+                      <td>{formatDate(task.plannedDate)}</td>
+                      <td>{userName(task.assigneeId)}</td>
+                      <td><span className={`badge ${statusClass(task.status)}`}>{task.status}</span></td>
+                      <td>
+                        {isOverdue ? (
+                          <span className="indicator-deadline-warning overdue"><span className="indicator-deadline-icon" aria-hidden="true">!</span>Просрочена</span>
+                        ) : isNearDeadline ? (
+                          <span className="indicator-deadline-warning near"><span className="indicator-deadline-icon" aria-hidden="true">!</span>Близкий срок выполнения</span>
+                        ) : "—"}
+                      </td>
+                    </tr>
+                  );
+                }) : <tr><td className="text-secondary text-center py-4" colSpan="5">На ближайшие пять календарных дней задач нет</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="quarter-goal-card" aria-label="Цель на четвёртый квартал 2026 года">
+        <div className="quarter-goal-copy">
+          <span className="quarter-goal-eyebrow">Цель команды</span>
+          <h3>Цель на 4 квартал 2026г.</h3>
+          <p>Общий план продаж на квартал</p>
+        </div>
+        <div className="quarter-goal-value">30 <span>млн. руб.</span></div>
+        <div className="quarter-goal-mark" aria-hidden="true">₽</div>
+      </section>
+
+      <section className="strategic-goal-card" aria-labelledby="strategic-goal-heading">
+        <div className="strategic-goal-heading">
+          <span className="strategic-goal-symbol" aria-hidden="true">◎</span>
+          <h3 id="strategic-goal-heading">Стратегическая цель на период:</h3>
+        </div>
+        <ul className="strategic-goal-list">
+          <li>Занести не менее 14 ключевых контактов в базу.</li>
+          <li>Выставить КП на сумму не менее 8,7 млн. руб.</li>
+          <li>Не менее 3х встреч в неделю.</li>
+        </ul>
+      </section>
+
+      <section className="indicator-manager-summary" aria-labelledby="indicator-managers-heading">
+        <div className="indicator-deadlines-heading">
+          <div>
+            <h3 id="indicator-managers-heading">Показатели по менеджерам</h3>
+            <p>Контакты, коммерческие предложения в работе и заключённые договоры.</p>
+          </div>
+        </div>
+        <div className="panel notes-table-panel">
+          <div className="table-responsive">
+            <table className="table align-middle mb-0 indicator-manager-table">
+              <thead>
+                <tr>
+                  <th scope="col">ФИО</th>
+                  <th scope="col">Новые контакты</th>
+                  <th scope="col">Потенциальные клиенты</th>
+                  <th scope="col">Сумма КП в работе</th>
+                  <th scope="col">Сумма заключенных договоров</th>
+                </tr>
+              </thead>
+              <tbody>
+                {managerRows.map((manager) => (
+                  <tr key={manager.id}>
+                    <td className="fw-semibold">{manager.name}</td>
+                    <td>{manager.newContacts}</td>
+                    <td>{manager.potentialClients}</td>
+                    <td>{formatMoney(manager.inProgressAmount)}</td>
+                    <td>{formatMoney(manager.signedAmount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Итого</th>
+                  <td>{managerTotals.newContacts}</td>
+                  <td>{managerTotals.potentialClients}</td>
+                  <td>{formatMoney(managerTotals.inProgressAmount)}</td>
+                  <td>{formatMoney(managerTotals.signedAmount)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
     </section>
   );
 }
